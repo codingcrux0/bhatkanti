@@ -6,11 +6,10 @@ import { openStatus } from "@/lib/hours";
 import { read, write } from "@/lib/storage";
 import { nowInPune, toMinutes, weekday } from "@/lib/time";
 import type { Plan, PlanRequest, Stay } from "@/lib/types";
+import { Navigator, type Guide, type Target } from "./Navigator";
 import { locate } from "./PlanForm";
 
 const duration = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`);
-const directions = (p: { lat: number; lon: number }) =>
-  `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}`;
 
 function useNow() {
   const [now, setNow] = useState(() => nowInPune());
@@ -21,14 +20,22 @@ function useNow() {
   return now;
 }
 
-export function Itinerary({ plan, busy, error, onEdit, onReplan }: {
+export function Itinerary({ plan, busy, error, onEdit, onReplan, onGuide }: {
   plan: Plan; busy: boolean; error: string; onEdit: () => void; onReplan: (r: PlanRequest) => void;
+  onGuide: (g: Guide | null) => void;
 }) {
   const now = useNow();
   const [done, setDone] = useState<string[]>([]);
   const [note, setNote] = useState("");
   const [stays, setStays] = useState<(Stay & { km: number })[] | null>(null);
   const today = plan.request.date === now.date;
+  const [going, setGoing] = useState<Target | null>(null);
+  const pending = plan.visits.filter((v) => !done.includes(v.id));
+
+  function go(target: Target | null) {
+    setGoing(target);
+    window.scrollTo({ top: 0 });
+  }
 
   async function replan() {
     const stops = plan.request.stops.filter((s) => !done.includes(s.id));
@@ -67,6 +74,16 @@ export function Itinerary({ plan, busy, error, onEdit, onReplan }: {
     setStays(all.map((s) => ({ ...s, km: km(last, s) })).sort((a, b) => a.km - b.km).slice(0, 5));
   }
 
+  if (going) {
+    const index = plan.visits.findIndex((v) => v.id === going.id);
+    const following = index < 0 ? undefined : pending.find((v) => v.id !== going.id);
+    return (
+      <Navigator key={going.id} target={going} from={index > 0 ? { ...plan.visits[index - 1], label: plan.visits[index - 1].name } : plan.request.start}
+        mode={plan.request.mode} nextName={following?.name ?? null} onGuide={onGuide} onExit={() => go(null)}
+        onArrived={() => { setDone((d) => [...d, going.id]); go(following ?? null); }} />
+    );
+  }
+
   return (
     <div className="result">
       <button type="button" className="link" onClick={onEdit}><ArrowLeft size={16} aria-hidden /> Change the plan</button>
@@ -78,6 +95,12 @@ export function Itinerary({ plan, busy, error, onEdit, onReplan }: {
 
       {plan.alerts.map((a) => <p key={a.text} className={`alert ${a.kind}`}>{a.text}</p>)}
       {plan.dropped.map((d) => <p key={d.id} className="alert dropped"><strong>{d.name} was left out.</strong> {d.reason}</p>)}
+
+      {pending.length > 0 && (
+        <button type="button" className="primary" onClick={() => go(pending[0])}>
+          <Navigation size={16} aria-hidden /> Start directions
+        </button>
+      )}
 
       <ol className="timeline">
         <li className="origin"><time>{plan.request.startTime}</time><div><strong>{plan.request.start.label}</strong></div></li>
@@ -95,7 +118,7 @@ export function Itinerary({ plan, busy, error, onEdit, onReplan }: {
                   {status !== "unknown" && <em className={status}> · {status === "open" ? "Open now" : "Closed now"}</em>}
                 </small>
                 <span className="actions">
-                  <a href={directions(v)} target="_blank" rel="noreferrer"><Navigation size={14} aria-hidden /> Directions</a>
+                  <button type="button" onClick={() => go(v)}><Navigation size={14} aria-hidden /> Directions</button>
                   <button type="button" aria-pressed={done.includes(v.id)}
                     onClick={() => setDone((d) => (d.includes(v.id) ? d.filter((x) => x !== v.id) : [...d, v.id]))}>
                     <Check size={14} aria-hidden /> Done
@@ -127,7 +150,8 @@ export function Itinerary({ plan, busy, error, onEdit, onReplan }: {
       {stays && (
         <ul className="stays">
           {stays.map((s) => (
-            <li key={s.id}><a href={directions(s)} target="_blank" rel="noreferrer">{s.name}</a><small>{s.km.toFixed(1)} km from your last stop</small></li>
+            <li key={s.id}><strong>{s.name}</strong><small>{s.km.toFixed(1)} km from your last stop</small>
+              <span className="actions"><button type="button" onClick={() => go(s)}><Navigation size={14} aria-hidden /> Directions</button></span></li>
           ))}
         </ul>
       )}

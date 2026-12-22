@@ -1,5 +1,9 @@
 import { km } from "./geo";
-import type { LatLon } from "./types";
+import { instruction, type OsrmStep, type Route } from "./nav";
+import { trafficFactor } from "./traffic";
+import { MODE } from "./modes";
+import { nowInPune, toMinutes, weekday } from "./time";
+import type { LatLon, Mode } from "./types";
 
 const OSRM = process.env.OSRM_URL ?? "http://127.0.0.1:5050";
 const coords = (points: LatLon[]) => points.map((p) => `${p.lon},${p.lat}`).join(";");
@@ -44,5 +48,28 @@ export async function getGeometry(points: LatLon[]): Promise<[number, number][]>
     return data.routes[0].geometry.coordinates;
   } catch {
     return points.map((p) => [p.lon, p.lat]);
+  }
+}
+
+/** A drivable route with its turns, or null when the router cannot give one. */
+export async function getRoute(from: LatLon, to: LatLon, mode: Mode): Promise<Route | null> {
+  try {
+    const res = await fetch(`${OSRM}/route/v1/driving/${coords([from, to])}?overview=full&geometries=geojson&steps=true`, {
+      signal: AbortSignal.timeout(4000),
+    });
+    const data = await res.json();
+    if (data.code !== "Ok") return null;
+    const { geometry, distance, duration, legs } = data.routes[0];
+    let along = 0;
+    const steps = (legs[0].steps as OsrmStep[]).map((s) => {
+      const step = { text: instruction(s), along };
+      along += s.distance;
+      return step;
+    });
+    const now = nowInPune();
+    const slow = 1 + (trafficFactor(toMinutes(now.time), weekday(now.date) >= 5) - 1) * MODE[mode].traffic;
+    return { line: geometry.coordinates, steps, meters: distance, minutes: (duration / 60) * MODE[mode].speed * slow };
+  } catch {
+    return null;
   }
 }

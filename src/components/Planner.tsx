@@ -7,6 +7,7 @@ import { read, useHydrated, write } from "@/lib/storage";
 import { nowInPune, toClock, toMinutes } from "@/lib/time";
 import type { Plan, PlanRequest } from "@/lib/types";
 import { Itinerary } from "./Itinerary";
+import type { Guide } from "./Navigator";
 import { Resizer } from "./Resizer";
 import { PlanForm } from "./PlanForm";
 
@@ -35,6 +36,7 @@ function Workspace() {
   const [request, setRequest] = useState<PlanRequest>(() => shared ?? defaultRequest());
   const [plan, setPlan] = useState<Plan | null>(null);
   const [busy, setBusy] = useState(false);
+  const [guide, setGuide] = useState<Guide | null>(null);
   const [error, setError] = useState("");
   const latest = useRef(0);
 
@@ -72,17 +74,17 @@ function Workspace() {
   });
 
   return (
-    <main className="shell">
+    <main className={guide ? "shell guiding" : "shell"}>
       <section className="panel" aria-busy={busy}>
         {plan ? (
           <Itinerary key={plan.endTime + plan.visits.map((v) => v.id).join()} plan={plan} busy={busy} error={error}
-            onEdit={() => { setPlan(null); setError(""); }} onReplan={build} />
+            onEdit={() => { setPlan(null); setError(""); }} onReplan={build} onGuide={setGuide} />
         ) : (
           <PlanForm value={request} busy={busy} error={error} onSubmit={build} />
         )}
       </section>
       <Resizer />
-      <MapView plan={plan} start={request.start} stops={request.stops} />
+      <MapView plan={plan} start={request.start} stops={request.stops} guide={guide} />
     </main>
   );
 }

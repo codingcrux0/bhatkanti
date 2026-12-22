@@ -1,3 +1,4 @@
+import { MODE } from "./modes";
 import { FOOD } from "./data";
 import { km } from "./geo";
 import { openStatus, parseHours, type Interval } from "./hours";
@@ -18,8 +19,6 @@ export const MEALS: Record<Meal, { window: Interval; minutes: number }> = {
 };
 
 const PACE = { relaxed: 1.3, normal: 1, packed: 0.75 };
-// Two-wheelers filter through traffic; autos are slower than cars.
-const MODE = { car: { speed: 1, traffic: 1, parking: 8 }, bike: { speed: 1.05, traffic: 0.6, parking: 3 }, auto: { speed: 1.15, traffic: 1, parking: 3 } };
 const CANDIDATES_PER_MEAL = 6;
 const UNKNOWN_FOOD_HOURS: Interval[] = [[480, 1380]];
 

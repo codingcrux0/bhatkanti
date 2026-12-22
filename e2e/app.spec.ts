@@ -110,3 +110,30 @@ test("the side panel can be dragged wider and remembers it", async ({ page, isMo
   await handle.press("ArrowLeft");
   await noSideScroll(page);
 });
+
+test("directions follow the device and notice the arrival", async ({ page, context }) => {
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: 18.5308, longitude: 73.8475, accuracy: 10 });
+  await planTwoPlaces(page);
+  await page.getByRole("button", { name: "Start directions" }).click();
+  const first = await page.getByRole("heading", { level: 1 }).innerText();
+  await expect(page.getByText(/about \d+ min · there by/)).toBeVisible();
+  await expect(page.locator(".me")).toBeVisible();
+  await noSideScroll(page);
+  const at = first === "Shaniwar Wada" ? { latitude: 18.5196, longitude: 73.8553 } : { latitude: 18.5523, longitude: 73.9015 };
+  await context.setGeolocation({ ...at, accuracy: 10 });
+  await expect(page.getByRole("status").getByText("You have arrived")).toBeVisible();
+  await page.getByRole("button", { name: /^Done, go to/ }).click();
+  await expect(page.getByRole("heading", { level: 1 })).not.toHaveText(first);
+  await page.getByRole("button", { name: "End directions" }).click();
+  await expect(page.getByRole("heading", { name: /Your day ends at/ })).toBeVisible();
+});
+
+test("directions still show a route when location is refused", async ({ page }) => {
+  await planTwoPlaces(page);
+  await page.getByRole("button", { name: "Start directions" }).click();
+  await expect(page.getByText(/Live guidance needs your location/)).toBeVisible();
+  await expect(page.getByText(/about \d+ min · there by/)).toBeVisible();
+  await page.getByText("All turns").click();
+  await expect(page.locator(".steps li").last()).toContainText("You have arrived");
+});

@@ -12,6 +12,7 @@ traffic, food breaks and a map.
 - Adds breakfast, lunch, snack or dinner stops near your route, vegetarian if you like
 - Finds colleges by short names such as VIT, and lets you drag the side panel wider
 - Re-plans the remaining stops from your current location
+- Guides you to each stop on its own map: your live position, spoken turns, a new route if you stray
 - Warns about known traffic bottlenecks and likely rain, and suggests a better start time
 - Suggests places from what you have planned before, for locals or visitors
 - Saves plans on your device and shares them by link
@@ -26,6 +27,8 @@ npm run dev                  # http://localhost:3000
 ```
 
 Without the router the app still works, using rough straight-line distances and saying so on screen.
+
+Live guidance needs your location, which browsers share only on `localhost` or over HTTPS.
 
 ### Live traffic (optional)
 Copy `.env.example` to `.env.local` and add a free key from [TomTom](https://developer.tomtom.com).
