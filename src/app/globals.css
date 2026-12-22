@@ -48,7 +48,7 @@ input:not([type="checkbox"]), select { width: 100%; min-width: 0; height: 44px; 
 .field { display: flex; flex-direction: column; gap: 8px; border: 0; min-width: 0; font-size: .85rem; font-weight: 600; }
 .field legend { margin-bottom: 8px; }
 .field input, .field select { font-weight: 400; }
-.row { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 10px; }
+.row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
 .describe { display: flex; gap: 8px; }
 .start { display: flex; gap: 8px; align-items: end; }
 .start .field { flex: 1; }
