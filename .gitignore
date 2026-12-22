@@ -1,0 +1,11 @@
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+.env*
+!.env.example
+routing/
+public/maplibre/
+test-results/
+playwright-report/
+.DS_Store

@@ -1,0 +1,74 @@
+export type LatLon = { lat: number; lon: number };
+
+export type Place = LatLon & {
+  id: string;
+  name: string;
+  category: string;
+  area: string;
+  note: string;
+  outdoor: boolean;
+  minutes: number;
+  popularity: number;
+  hours: string;
+  hoursVerified: boolean;
+};
+
+export type Food = LatLon & {
+  id: string;
+  name: string;
+  kind: string;
+  veg: boolean;
+  cuisine: string | null;
+  hours: string | null;
+};
+
+export type Stay = LatLon & { id: string; name: string; stars: string | null };
+
+export type Mode = "car" | "bike" | "auto";
+export type Pace = "relaxed" | "normal" | "packed";
+export type Meal = "breakfast" | "lunch" | "snack" | "dinner";
+
+export type PlanRequest = {
+  date: string;
+  start: LatLon & { label: string };
+  startTime: string;
+  endTime: string;
+  stops: { id: string; must: boolean }[];
+  mode: Mode;
+  pace: Pace;
+  meals: Meal[];
+  veg: boolean;
+  returnToStart: boolean;
+};
+
+export type Leg = { km: number; minutes: number; zones: string[] };
+
+export type Visit = LatLon & {
+  id: string;
+  name: string;
+  kind: "place" | "meal";
+  meal?: Meal;
+  area: string;
+  leg: Leg;
+  arrive: string;
+  begin: string;
+  leave: string;
+  waitMinutes: number;
+  hours: string | null;
+  hoursVerified: boolean;
+  outdoor: boolean;
+};
+
+export type Plan = {
+  request: PlanRequest;
+  visits: Visit[];
+  returnLeg: Leg | null;
+  endTime: string;
+  totalKm: number;
+  travelMinutes: number;
+  dropped: { id: string; name: string; reason: string }[];
+  alerts: { kind: "traffic" | "weather" | "hours" | "departure" | "info"; text: string }[];
+  trafficSource: "live" | "estimated";
+  routingSource: "roads" | "straight-line";
+  geometry: [number, number][];
+};

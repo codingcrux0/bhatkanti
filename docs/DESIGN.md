@@ -1,0 +1,38 @@
+# Design
+
+## What it is
+A day planner for Pune and PCMC, for locals and visitors. A college project that runs on real data.
+
+## Parts
+| Part | File | Job |
+| --- | --- | --- |
+| Optimiser | `src/lib/optimizer.ts` | Finds the best order of stops and meals |
+| Planner | `src/lib/planner.ts` | Gathers data, runs the optimiser, builds alerts |
+| Traffic | `src/lib/traffic.ts`, `tomtom.ts` | Estimated profile, optional live traffic |
+| Routing | `src/lib/routing.ts` | Local OSRM server, straight-line fallback |
+| Data | `data/`, `scripts/build-data.mjs` | Curated sights, food and stays from OpenStreetMap |
+| Interface | `src/components/` | Plan, Explore and Saved screens |
+
+## How the order is chosen
+Dynamic programming over (stops visited, last stop), keeping the earliest finish for each. It ranks plans by
+must-see stops, then meals, then optional stops, then finish time. Travel time depends on when each leg starts.
+It is exact when leaving later never means arriving earlier; `tests/optimizer.test.ts` checks it against brute
+force on 200 random days.
+
+With live traffic on, the three best orders are re-timed with live leg times and the quickest is kept.
+
+## Decisions
+| Decision | Why |
+| --- | --- |
+| Own optimiser, not VROOM | VROOM takes one fixed travel-time matrix, so it cannot plan around traffic by time of day |
+| No database or accounts | The data is small and read-only; history stays on the device, so there is no personal data to protect |
+| No language model yet | Free text is read by simple rules, which are free, fast and predictable |
+| Local router | No request quota and no cost |
+| Opening hours marked unverified | They are typical hours typed by hand, not confirmed with each venue |
+
+## Known limits
+- Estimated traffic uses hand-set multipliers, not measurements.
+- Live traffic is tested only with a stubbed response until a real TomTom key is added.
+- No public transport (PMPML or metro).
+- The dataset is small and some coordinates point to the road or area rather than the gate.
+- The API has no rate limit. Add one before putting it on the public internet with a paid or quota key.

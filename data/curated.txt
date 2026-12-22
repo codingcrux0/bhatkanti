@@ -1,0 +1,39 @@
+# id|name|search query|category|outdoor|minutes|popularity(1-5)|hours (OSM syntax, typical)|area|note|lat,lon (only when search fails)
+shaniwar-wada|Shaniwar Wada|Shaniwar Wada|heritage|y|75|5|08:00-18:30|Kasba Peth|Peshwa-era fort palace in the old city.
+lal-mahal|Lal Mahal|Lal Mahal|heritage|n|30|3|09:00-13:00,16:00-20:00|Kasba Peth|Reconstruction of Shivaji Maharaj's childhood home.
+kasba-ganpati|Kasba Ganpati|Kasba Ganpati|temple|n|30|4|06:00-21:00|Kasba Peth|Gram daivat (guardian deity) of Pune.
+dagdusheth|Dagdusheth Halwai Ganpati|Dagdusheth|temple|n|45|5|06:00-23:00|Budhwar Peth|The city's best-known Ganpati temple.
+kelkar-museum|Raja Dinkar Kelkar Museum|Raja Dinkar Kelkar Museum|museum|n|90|4|10:00-17:30|Shukrawar Peth|A large private collection of everyday Indian objects.
+phule-museum|Mahatma Phule Museum||museum|n|45|2|10:30-17:30|Shivajinagar|Museum of industry and crafts named after Jyotirao Phule.|18.523634,73.845183
+saras-baug|Saras Baug|Sarasbaug|park|y|45|4|06:00-21:00|Sadashiv Peth|Garden with a lakeside Ganpati temple.
+parvati|Parvati Hill|Parvati Temple Pune|viewpoint|y|75|4|05:00-20:00|Parvati|Short climb to temples and a city view.
+pataleshwar|Pataleshwar Cave Temple|Pataleshwar|heritage|y|40|3|08:30-17:30|Shivajinagar|8th-century rock-cut Shiva temple.
+aga-khan|Aga Khan Palace|Aga Khan Palace|heritage|y|90|5|09:00-17:30|Yerawada|Palace where Gandhi was interned, now a memorial.
+shinde-chhatri|Shinde Chhatri|Shinde Chhatri|heritage|y|40|3|06:30-12:00,16:00-19:00|Wanowrie|Ornate memorial to Mahadji Shinde.
+war-memorial|National War Memorial|National War Memorial Southern Command|heritage|y|45|3|09:00-20:00|Camp|Memorial to soldiers, with a preserved fighter aircraft.
+pl-garden|P L Deshpande Garden|P L Deshpande Garden|park|y|60|3|06:00-10:00,16:00-20:30|Sinhagad Road|Japanese-style garden.
+empress-garden|Empress Botanical Garden|Empress Botanical Garden|park|y|75|3|09:30-18:00|Camp|Old botanical garden with large trees.
+bund-garden|Bund Garden|Bund Garden Pune|park|y|40|2|06:00-21:00|Yerawada|Riverside garden.
+osho-teerth|Osho Teerth Park|Osho Teerth|park|y|45|3|06:00-09:00,15:00-18:00|Koregaon Park|Quiet landscaped park.
+rajiv-zoo|Rajiv Gandhi Zoological Park|Rajiv Gandhi Zoological Park|family|y|150|4|Mo,Tu,Th-Su 09:30-17:30; We off|Katraj|Zoo and snake park beside Katraj lake.|18.453600,73.861624
+taljai|Taljai Hills|Taljai|nature|y|90|3|05:00-19:00|Sahakar Nagar|Forest walking trails inside the city.
+vetal-tekdi|Vetal Tekdi|Vetal Tekdi|nature|y|90|3|05:00-19:00|Kothrud|The highest hill in the city, good at sunrise.
+pashan-lake|Pashan Lake|Pashan Lake|nature|y|45|2|06:00-18:00|Pashan|Lake with birdlife in winter.
+chaturshringi|Chaturshringi Temple|Chaturshringi Temple|temple|n|45|4|06:00-21:00|Senapati Bapat Road|Hillside Devi temple.
+iskcon-nvcc|ISKCON NVCC Temple|ISKCON NVCC|temple|n|60|4|04:30-13:00,16:00-21:00|Kondhwa|Large Radha Krishna temple complex.
+katraj-jain|Katraj Jain Temple|Katraj Jain Mandir|temple|y|45|3|06:00-20:00|Katraj|Hilltop Jain temple.
+khadakwasla|Khadakwasla Dam|Khadakwasla Dam|nature|y|60|4|06:00-19:00|Khadakwasla|Reservoir waterfront, popular in the monsoon.
+sinhagad|Sinhagad Fort|Sinhagad Fort|fort|y|180|5|06:00-18:00|Sinhagad|Hill fort with a steep ghat road.
+panshet|Panshet Dam|Panshet Dam|nature|y|90|3|08:00-18:00|Panshet|Backwaters west of the city.
+phoenix|Phoenix Marketcity|Phoenix Marketcity Viman Nagar|mall|n|120|4|11:00-22:00|Viman Nagar|Large mall with a cinema.
+amanora|Amanora Mall|Amanora Mall|mall|n|120|3|11:00-22:00|Hadapsar|Mall with entertainment zones.
+seasons|Seasons Mall|Seasons Mall Magarpatta|mall|n|100|3|11:00-22:00|Magarpatta|Mall at Magarpatta City.
+westend|Westend Mall|Westend Mall Aundh|mall|n|90|3|11:00-22:00|Aundh|Neighbourhood mall in Aundh.
+science-park|PCMC Science Park|Science Park Chinchwad|museum|n|120|4|Tu-Su 10:00-17:30; Mo off|Chinchwad|Hands-on science centre and planetarium.
+morya-gosavi|Morya Gosavi Temple|Morya Gosavi Samadhi Chinchwad|temple|n|40|3|05:00-22:00|Chinchwad|Riverside Ganpati shrine.|18.626454,73.778412
+bhakti-shakti|Bhakti Shakti Garden|Bhakti Shakti|park|y|45|3|06:00-21:00|Nigdi|Garden with the Tukaram and Shivaji statues.
+durga-tekdi|Durga Tekdi Garden|Durga Tekdi|nature|y|60|3|05:00-20:00|Nigdi|Hill garden with walking paths.
+appu-ghar|Appu Ghar|Appu Ghar Nigdi|family|y|120|2|11:00-19:30|Nigdi|Amusement park for children.
+elpro|Elpro City Square|Elpro City Square|mall|n|100|3|11:00-22:00|Chinchwad|Mall in the heart of PCMC.
+dehu-gatha|Gatha Mandir, Dehu|Gatha Mandir Dehu|temple|n|60|4|06:00-20:00|Dehu|Temple dedicated to Sant Tukaram.
+alandi|Sant Dnyaneshwar Samadhi, Alandi|Alandi|temple|n|75|4|05:00-21:00|Alandi|Pilgrimage site on the Indrayani river.
