@@ -1,6 +1,7 @@
 "use client";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
+import { AREAS, placeById } from "@/lib/places";
 import { decodeRequest, encodeRequest } from "@/lib/share";
 import { read, useHydrated, write } from "@/lib/storage";
 import { nowInPune, toClock, toMinutes } from "@/lib/time";
@@ -9,20 +10,6 @@ import { Itinerary } from "./Itinerary";
 import { PlanForm } from "./PlanForm";
 
 const MapView = dynamic(() => import("./MapView"), { ssr: false, loading: () => <div className="map" /> });
-
-export const AREAS = [
-  { label: "Shivajinagar", lat: 18.5308, lon: 73.8475 },
-  { label: "Pune Station", lat: 18.5286, lon: 73.8743 },
-  { label: "Kothrud", lat: 18.5074, lon: 73.8077 },
-  { label: "Viman Nagar", lat: 18.5679, lon: 73.9143 },
-  { label: "Hadapsar", lat: 18.5089, lon: 73.9259 },
-  { label: "Katraj", lat: 18.4575, lon: 73.8677 },
-  { label: "Aundh", lat: 18.558, lon: 73.8075 },
-  { label: "Hinjewadi", lat: 18.5913, lon: 73.7389 },
-  { label: "Pimpri", lat: 18.6279, lon: 73.8009 },
-  { label: "Chinchwad", lat: 18.6448, lon: 73.7998 },
-  { label: "Nigdi", lat: 18.6517, lon: 73.7707 },
-];
 
 function defaultRequest(): PlanRequest {
   const now = nowInPune();
@@ -62,8 +49,8 @@ function Workspace() {
       if (id !== latest.current) return;
       setPlan(data);
       const ids = data.visits.filter((v: Plan["visits"][number]) => v.kind === "place").map((v: { id: string }) => v.id);
-      write("history", [...ids, ...read("history")].slice(0, 60));
-      write("picks", next.stops.map((s) => s.id));
+      write("history", [...ids.filter((v: string) => placeById.has(v)), ...read("history")].slice(0, 60));
+      write("picks", next.stops.filter((s) => !s.spot).map((s) => s.id));
       history.replaceState(null, "", `?p=${encodeRequest(next)}`);
       window.scrollTo({ top: 0 });
     } catch (e) {
@@ -93,7 +80,7 @@ function Workspace() {
           <PlanForm value={request} busy={busy} error={error} onSubmit={build} />
         )}
       </section>
-      <MapView plan={plan} start={request.start} stopIds={request.stops.map((s) => s.id)} />
+      <MapView plan={plan} start={request.start} stops={request.stops} />
     </main>
   );
 }

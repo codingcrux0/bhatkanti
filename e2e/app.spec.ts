@@ -68,3 +68,23 @@ test("shows a clear message when the request is invalid", async ({ page }) => {
   // The browser logs the expected 400 response.
   errors = errors.filter((e) => !e.includes("400"));
 });
+
+test("suggests places while typing and plans around one", async ({ page }) => {
+  await page.goto("/");
+  const box = page.getByRole("combobox", { name: "Search places" });
+  await box.fill("phoenix market");
+  await expect(page.getByRole("option").first()).toContainText(/Phoenix/i);
+  await noSideScroll(page);
+  await box.press("Enter");
+  await expect(page.getByRole("button", { name: /^Remove .*Phoenix/i })).toBeVisible();
+
+  const start = page.getByRole("combobox", { name: "Starting from" });
+  await start.fill("kothrud");
+  await page.getByRole("option").first().click();
+  await expect(start).toHaveValue(/Kothrud/i);
+
+  await page.getByLabel("Date").fill("2027-01-09");
+  await page.getByLabel("Leave at").fill("11:00");
+  await page.getByRole("button", { name: "Plan my day" }).click();
+  await expect(page.getByRole("heading", { name: /Your day ends at/ })).toBeVisible();
+});

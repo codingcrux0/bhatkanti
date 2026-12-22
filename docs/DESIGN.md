@@ -11,6 +11,7 @@ A day planner for Pune and PCMC, for locals and visitors. A college project that
 | Traffic | `src/lib/traffic.ts`, `tomtom.ts` | Estimated profile, optional live traffic |
 | Routing | `src/lib/routing.ts` | Local OSRM server, straight-line fallback |
 | Data | `data/`, `scripts/build-data.mjs` | Curated sights, food and stays from OpenStreetMap |
+| Search | `src/lib/search.ts`, `scripts/build-index.mjs` | Every named place, searched on the server so the browser does not download it |
 | Interface | `src/components/` | Plan, Explore and Saved screens |
 
 ## How the order is chosen
@@ -24,6 +25,7 @@ With live traffic on, the three best orders are re-timed with live leg times and
 ## Decisions
 | Decision | Why |
 | --- | --- |
+| OpenStreetMap, not Google Places | Google's terms forbid copying its data, and its API is paid |
 | Own optimiser, not VROOM | VROOM takes one fixed travel-time matrix, so it cannot plan around traffic by time of day |
 | No database or accounts | The data is small and read-only; history stays on the device, so there is no personal data to protect |
 | No language model yet | Free text is read by simple rules, which are free, fast and predictable |
@@ -33,6 +35,9 @@ With live traffic on, the three best orders are re-timed with live leg times and
 ## Known limits
 - Estimated traffic uses hand-set multipliers, not measurements.
 - Live traffic is tested only with a stubbed response until a real TomTom key is added.
-- No public transport (PMPML or metro).
+- OpenStreetMap lists fewer businesses than Google Maps, and has no reviews, photos or Street View.
+- Search matches the start of words and does not correct typing mistakes.
+- Searched places rarely have opening hours, so 06:00 to 23:00 is assumed.
+- No public transport (PMPML or metro), walking routes or turn-by-turn directions.
 - The dataset is small and some coordinates point to the road or area rather than the gate.
 - The API has no rate limit. Add one before putting it on the public internet with a paid or quota key.

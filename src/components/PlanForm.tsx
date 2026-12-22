@@ -1,14 +1,17 @@
 "use client";
-import { LocateFixed, Plus, Search, Sparkles, X } from "lucide-react";
+import { LocateFixed, Plus, Sparkles, X } from "lucide-react";
 import { useState } from "react";
 import { inBounds } from "@/lib/geo";
 import { parseRequest } from "@/lib/parse";
-import { placeById, PLACES } from "@/lib/places";
-import type { Meal, PlanRequest } from "@/lib/types";
-import { AREAS } from "./Planner";
+import { AREAS, placeById, PLACES } from "@/lib/places";
+import type { Meal, PlanRequest, Suggestion } from "@/lib/types";
+import { PlaceBox } from "./PlaceBox";
 
 const MEALS: Meal[] = ["breakfast", "lunch", "snack", "dinner"];
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
+const POPULAR = [...PLACES].sort((a, b) => b.popularity - a.popularity);
+const SHORTCUTS = ["Restaurant", "Cafe", "Petrol pump", "ATM", "Hospital", "Pharmacy", "Mall", "Cinema"];
+const AREA_SUGGESTIONS = AREAS.map((a) => ({ id: a.label, name: a.label, kind: "locality", area: "", lat: a.lat, lon: a.lon }));
 
 export function locate(): Promise<PlanRequest["start"]> {
   return new Promise((resolve, reject) => {
@@ -44,20 +47,18 @@ export function PlanForm({ value, busy, error, onSubmit }: {
   value: PlanRequest; busy: boolean; error: string; onSubmit: (r: PlanRequest) => void;
 }) {
   const [form, setForm] = useState(value);
-  const [query, setQuery] = useState("");
   const [sentence, setSentence] = useState("");
   const [note, setNote] = useState("");
   const set = (patch: Partial<PlanRequest>) => setForm((f) => ({ ...f, ...patch }));
   const chosen = new Set(form.stops.map((s) => s.id));
-  const q = query.trim().toLowerCase();
-  const matches = PLACES.filter((p) => !chosen.has(p.id) && (!q || `${p.name} ${p.area} ${p.category}`.toLowerCase().includes(q)))
-    .sort((a, b) => b.popularity - a.popularity)
-    .slice(0, q ? 8 : 6);
+  const popular = POPULAR.filter((p) => !chosen.has(p.id));
+  const toSuggestion = (p: (typeof PLACES)[number]) => ({ ...p, kind: p.category });
 
-  const add = (id: string) => {
+  const add = (id: string, spot?: Suggestion) => {
+    if (chosen.has(id)) return setNote("That place is already in your day.");
     if (form.stops.length >= 10) return setNote("A day can hold at most 10 places.");
-    set({ stops: [...form.stops, { id, must: true }] });
-    setQuery("");
+    const extra = spot && !placeById.has(id) ? { spot: { name: spot.name, area: spot.area, lat: spot.lat, lon: spot.lon } } : {};
+    set({ stops: [...form.stops, { id, must: true, ...extra }] });
     setNote("");
   };
 
@@ -85,7 +86,7 @@ export function PlanForm({ value, busy, error, onSubmit }: {
         <legend>Places</legend>
         <ul className="chosen">
           {form.stops.map((stop) => {
-            const place = placeById.get(stop.id)!;
+            const place = placeById.get(stop.id) ?? stop.spot!;
             return (
               <li key={stop.id}>
                 <span><strong>{place.name}</strong><small>{place.area}</small></span>
@@ -101,17 +102,12 @@ export function PlanForm({ value, busy, error, onSubmit }: {
             );
           })}
         </ul>
-        <div className="search">
-          <Search size={16} aria-hidden />
-          <input aria-label="Search places" placeholder="Search forts, temples, parks, malls" value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (q && matches[0]) add(matches[0].id); } }} />
-        </div>
+        <PlaceBox label="Search places" placeholder="Search any place, road or shop in Pune" near={form.start}
+          idle={popular.slice(0, 6).map(toSuggestion)} shortcuts={SHORTCUTS} onPick={(p) => add(p.id, p)} />
         <div className="chips">
-          {matches.map((p) => (
+          {popular.slice(0, 6).map((p) => (
             <button type="button" key={p.id} onClick={() => add(p.id)}><Plus size={14} aria-hidden />{p.name}</button>
           ))}
-          {!matches.length && <p className="muted">No place matches that search.</p>}
         </div>
       </fieldset>
 
@@ -128,12 +124,12 @@ export function PlanForm({ value, busy, error, onSubmit }: {
       </div>
 
       <div className="start">
-        <label className="field">Starting from
-          <select value={form.start.label} onChange={(e) => set({ start: AREAS.find((a) => a.label === e.target.value)! })}>
-            {!AREAS.some((a) => a.label === form.start.label) && <option>{form.start.label}</option>}
-            {AREAS.map((a) => <option key={a.label}>{a.label}</option>)}
-          </select>
-        </label>
+        <div className="field">
+          <span aria-hidden>Starting from</span>
+          <PlaceBox label="Starting from" placeholder="Area, society, road or landmark" near={form.start}
+            value={form.start.label} idle={AREA_SUGGESTIONS}
+            onPick={(p) => set({ start: { lat: p.lat, lon: p.lon, label: p.name.slice(0, 80) } })} />
+        </div>
         <button type="button" className="ghost"
           onClick={() => locate().then((start) => { set({ start }); setNote(""); }, (e: Error) => setNote(e.message))}>
           <LocateFixed size={16} aria-hidden /> Use my location

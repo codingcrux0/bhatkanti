@@ -14,7 +14,7 @@
     "test": "vitest run",
     "e2e": "playwright test",
     "check": "npm run typecheck && npm run lint && npm test && npm run build",
-    "data": "node scripts/build-data.mjs"
+    "data": "node scripts/build-data.mjs && node scripts/build-index.mjs"
   },
   "dependencies": {
     "lucide-react": "^1.94.0",

@@ -14,7 +14,16 @@ export const planSchema = z
     startTime: clock,
     endTime: clock,
     stops: z
-      .array(z.object({ id: z.string().refine((id) => placeById.has(id), "Unknown place."), must: z.boolean() }))
+      .array(
+        z.object({
+          id: z.string().max(60),
+          must: z.boolean(),
+          spot: z
+            .object({ name: z.string().max(80), area: z.string().max(160), lat: z.number(), lon: z.number() })
+            .refine(inBounds, "Every place must be inside Pune or PCMC.")
+            .optional(),
+        }).refine((s) => s.spot || placeById.has(s.id), "Unknown place."),
+      )
       .min(1, "Pick at least one place.")
       .max(10, "Pick at most 10 places for one day.")
       .refine((s) => new Set(s.map((x) => x.id)).size === s.length, "Each place can appear only once."),

@@ -2,8 +2,8 @@ import { FOOD } from "./data";
 import { km } from "./geo";
 import { openStatus, parseHours, type Interval } from "./hours";
 import { optimise, simulate, type Group, type Node, type Problem } from "./optimizer";
-import { placeById } from "./places";
 import { getGeometry, getMatrix, type Matrix } from "./routing";
+import { findPlace } from "./search";
 import { toClock, toMinutes, weekday } from "./time";
 import { liveMinutes, liveTrafficEnabled } from "./tomtom";
 import { trafficFactor, zoneMultiplier, zonesOnLeg } from "./traffic";
@@ -70,7 +70,7 @@ export async function buildPlan(request: PlanRequest): Promise<Plan> {
   const alerts: Plan["alerts"] = [];
 
   for (const stop of request.stops) {
-    const place = placeById.get(stop.id)!;
+    const place = findPlace(stop.id)!;
     const windows = parseHours(place.hours)![day];
     if (!windows.length) {
       dropped.push({ id: place.id, name: place.name, reason: "Closed on this day." });
@@ -181,7 +181,7 @@ export async function buildPlan(request: PlanRequest): Promise<Plan> {
   const visited = new Set(visits.map((v) => v.id));
   for (const stop of request.stops) {
     if (visited.has(stop.id) || dropped.some((d) => d.id === stop.id)) continue;
-    const place = placeById.get(stop.id)!;
+    const place = findPlace(stop.id)!;
     dropped.push({ id: place.id, name: place.name, reason: "Does not fit between opening hours and your end time." });
   }
   for (const [i, group] of groups.entries()) {

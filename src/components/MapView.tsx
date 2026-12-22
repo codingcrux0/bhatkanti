@@ -3,16 +3,16 @@ import { LngLatBounds, Map, Marker, setWorkerUrl, type GeoJSONSource } from "map
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useRef, useState } from "react";
 import { placeById } from "@/lib/places";
-import type { LatLon, Plan } from "@/lib/types";
+import type { LatLon, Plan, Stop } from "@/lib/types";
 
 setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
 
-export default function MapView({ plan, start, stopIds }: { plan: Plan | null; start: LatLon; stopIds: string[] }) {
+export default function MapView({ plan, start, stops }: { plan: Plan | null; start: LatLon; stops: Stop[] }) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<Map | null>(null);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
-  const key = JSON.stringify([start, stopIds]);
+  const key = JSON.stringify([start, stops.map((s) => s.spot ?? placeById.get(s.id)!)]);
 
   useEffect(() => {
     let instance: Map;
@@ -45,8 +45,8 @@ export default function MapView({ plan, start, stopIds }: { plan: Plan | null; s
   useEffect(() => {
     const m = map.current;
     if (!m || !ready) return;
-    const [from, ids] = JSON.parse(key) as [LatLon, string[]];
-    const points: LatLon[] = plan ? plan.visits : ids.map((id) => placeById.get(id)!);
+    const [from, chosen] = JSON.parse(key) as [LatLon, LatLon[]];
+    const points: LatLon[] = plan ? plan.visits : chosen;
     const markers = [from, ...points].map((p, i) => {
       const el = document.createElement("span");
       el.className = i ? "pin" : "pin origin";

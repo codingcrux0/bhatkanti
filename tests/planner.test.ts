@@ -67,6 +67,17 @@ describe("buildPlan", () => {
   });
 });
 
+describe("searched places", () => {
+  it("plans a day around any place on the map", async () => {
+    const { search } = await import("@/lib/search");
+    const hit = search("hospital", request.start)[0];
+    const stop = { id: hit.id, must: true, spot: { name: hit.name, area: hit.area, lat: hit.lat, lon: hit.lon } };
+    const parsed = planSchema.parse({ ...request, stops: [stop], meals: [] });
+    const plan = await buildPlan(parsed);
+    expect(plan.visits.map((v) => v.id)).toEqual([hit.id]);
+  });
+});
+
 describe("planSchema", () => {
   it("accepts a normal request", () => expect(planSchema.safeParse(request).success).toBe(true));
   it.each([

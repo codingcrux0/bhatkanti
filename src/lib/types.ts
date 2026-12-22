@@ -13,6 +13,11 @@ export type Place = LatLon & {
   hoursVerified: boolean;
 };
 
+export type Suggestion = LatLon & { id: string; name: string; kind: string; area: string };
+
+/** `spot` describes a searched place; curated places are known by id alone. */
+export type Stop = { id: string; must: boolean; spot?: LatLon & { name: string; area: string } };
+
 export type Food = LatLon & {
   id: string;
   name: string;
@@ -33,7 +38,7 @@ export type PlanRequest = {
   start: LatLon & { label: string };
   startTime: string;
   endTime: string;
-  stops: { id: string; must: boolean }[];
+  stops: Stop[];
   mode: Mode;
   pace: Pace;
   meals: Meal[];

@@ -6,6 +6,8 @@ traffic, food breaks and a map.
 ![A planned day](docs/screenshots/plan.png)
 
 ## What it does
+- Searches every named place in Pune and PCMC (about 26,000 from OpenStreetMap), with suggestions as you type
+- Finds the nearest restaurants, petrol pumps, ATMs, hospitals and more
 - Orders up to 10 places, looking ahead at closing times and rush hour
 - Adds breakfast, lunch, snack or dinner stops near your route, vegetarian if you like
 - Reads a sentence such as "Sinhagad and Saras Baug, veg lunch, back by 8pm"
