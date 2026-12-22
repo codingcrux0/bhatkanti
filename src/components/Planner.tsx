@@ -7,6 +7,7 @@ import { read, useHydrated, write } from "@/lib/storage";
 import { nowInPune, toClock, toMinutes } from "@/lib/time";
 import type { Plan, PlanRequest } from "@/lib/types";
 import { Itinerary } from "./Itinerary";
+import { Resizer } from "./Resizer";
 import { PlanForm } from "./PlanForm";
 
 const MapView = dynamic(() => import("./MapView"), { ssr: false, loading: () => <div className="map" /> });
@@ -80,6 +81,7 @@ function Workspace() {
           <PlanForm value={request} busy={busy} error={error} onSubmit={build} />
         )}
       </section>
+      <Resizer />
       <MapView plan={plan} start={request.start} stops={request.stops} />
     </main>
   );

@@ -15,15 +15,19 @@ const noSideScroll = async (page: Page) =>
 
 async function planTwoPlaces(page: Page) {
   await page.goto("/");
-  await page.getByLabel("Describe your day").fill("Shaniwar Wada and Aga Khan Palace, lunch, start at 10, back by 8pm");
-  await page.getByRole("button", { name: "Fill in" }).click();
+  const box = page.getByRole("combobox", { name: "Search places" });
+  for (const name of ["Shaniwar Wada", "Aga Khan Palace"]) {
+    await box.fill(name);
+    await page.getByRole("option", { name: new RegExp(`^${name}`) }).first().click();
+  }
+  await page.getByLabel("Leave at").fill("10:00");
   // Plan a Saturday well ahead, so the result does not depend on today's date.
   await page.getByLabel("Date").fill("2027-01-09");
   await page.getByRole("button", { name: "Plan my day" }).click();
   await expect(page.getByRole("heading", { name: /Your day ends at/ })).toBeVisible();
 }
 
-test("plans a day from a sentence, then saves and reopens it", async ({ page }) => {
+test("plans a day, then saves and reopens it", async ({ page }) => {
   await planTwoPlaces(page);
   await expect(page.getByRole("list").getByText("Shaniwar Wada", { exact: true })).toBeVisible();
   await expect(page.getByText(/Lunch at /)).toBeVisible();
@@ -87,4 +91,22 @@ test("suggests places while typing and plans around one", async ({ page }) => {
   await page.getByLabel("Leave at").fill("11:00");
   await page.getByRole("button", { name: "Plan my day" }).click();
   await expect(page.getByRole("heading", { name: /Your day ends at/ })).toBeVisible();
+});
+
+test("the side panel can be dragged wider and remembers it", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Phones stack the panel under the map.");
+  await page.goto("/");
+  const width = async () => (await page.locator(".panel").boundingBox())!.width;
+  const before = await width();
+  const handle = page.getByRole("separator", { name: "Resize the side panel" });
+  const box = (await handle.boundingBox())!;
+  await page.mouse.move(box.x + 4, box.y + 200);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 164, box.y + 200, { steps: 4 });
+  await page.mouse.up();
+  expect(await width()).toBeGreaterThan(before + 140);
+  await page.reload();
+  await expect.poll(width).toBeGreaterThan(before + 140);
+  await handle.press("ArrowLeft");
+  await noSideScroll(page);
 });

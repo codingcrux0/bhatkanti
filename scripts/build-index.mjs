@@ -2,7 +2,7 @@
 // Run scripts/setup-routing.sh first. Needs Docker.
 import { execFileSync } from "node:child_process";
 import { createReadStream } from "node:fs";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
@@ -86,3 +86,5 @@ for (const r of rows) {
 await writeFile("data/search.json", "[\n" + index.map((r) => JSON.stringify(r)).join(",\n") + "\n]\n");
 await rm(out, { recursive: true });
 console.log(`${index.length} places written to data/search.json`);
+const ids = new Set(index.map((r) => r[0]));
+for (const [id, name] of JSON.parse(await readFile("data/pinned.json", "utf8"))) if (!ids.has(id)) console.warn(`Pinned place is gone: ${name} (${id})`);

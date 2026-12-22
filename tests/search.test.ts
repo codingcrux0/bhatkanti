@@ -22,6 +22,16 @@ describe("search", () => {
     expect(search("hinjewadi", centre)[0].kind).toMatch(/locality|village|town/);
     expect(search("kothrud", centre)[0].kind).toMatch(/locality|village|town/);
   });
+  it("finds a college by its short name, with or without the city", () => {
+    for (const q of ["vit", "vit pune"]) expect(search(q, centre)[0].name).toMatch(/Vishwakarma Institute of Technology/);
+  });
+  it("shows a site the map holds twice only once", () => {
+    expect(search("airport", centre).filter((s) => s.name === "Pune International Airport")).toHaveLength(1);
+  });
+  it("puts each pinned place first for every one of its short names", async () => {
+    const pinned = (await import("@data/pinned.json")).default as [string, string, string, string[]][];
+    for (const [id, name, , short] of pinned) for (const q of short) expect(search(q, centre)[0], `${q} → ${name}`).toMatchObject({ id, name });
+  });
   it("returns nothing for blank or unknown text", () => {
     expect(search("  ", centre)).toEqual([]);
     expect(search("zzzzqqq", centre)).toEqual([]);

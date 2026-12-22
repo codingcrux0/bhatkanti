@@ -11,7 +11,7 @@ A day planner for Pune and PCMC, for locals and visitors. A college project that
 | Traffic | `src/lib/traffic.ts`, `tomtom.ts` | Estimated profile, optional live traffic |
 | Routing | `src/lib/routing.ts` | Local OSRM server, straight-line fallback |
 | Data | `data/`, `scripts/build-data.mjs` | Curated sights, food and stays from OpenStreetMap |
-| Search | `src/lib/search.ts`, `scripts/build-index.mjs` | Every named place, searched on the server so the browser does not download it |
+| Search | `src/lib/search.ts`, `scripts/build-index.mjs` | Every named place, searched on the server so the browser does not download it. The main colleges, hubs and hospitals are pinned with their short names in `data/pinned.json` |
 | Interface | `src/components/` | Plan, Explore and Saved screens |
 
 ## How the order is chosen
@@ -28,7 +28,7 @@ With live traffic on, the three best orders are re-timed with live leg times and
 | OpenStreetMap, not Google Places | Google's terms forbid copying its data, and its API is paid |
 | Own optimiser, not VROOM | VROOM takes one fixed travel-time matrix, so it cannot plan around traffic by time of day |
 | No database or accounts | The data is small and read-only; history stays on the device, so there is no personal data to protect |
-| No language model yet | Free text is read by simple rules, which are free, fast and predictable |
+| No language model | Search and a short form are clearer than typing a sentence, and cost nothing |
 | Local router | No request quota and no cost |
 | Opening hours marked unverified | They are typical hours typed by hand, not confirmed with each venue |
 

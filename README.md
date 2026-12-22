@@ -10,7 +10,7 @@ traffic, food breaks and a map.
 - Finds the nearest restaurants, petrol pumps, ATMs, hospitals and more
 - Orders up to 10 places, looking ahead at closing times and rush hour
 - Adds breakfast, lunch, snack or dinner stops near your route, vegetarian if you like
-- Reads a sentence such as "Sinhagad and Saras Baug, veg lunch, back by 8pm"
+- Finds colleges by short names such as VIT, and lets you drag the side panel wider
 - Re-plans the remaining stops from your current location
 - Warns about known traffic bottlenecks and likely rain, and suggests a better start time
 - Suggests places from what you have planned before, for locals or visitors

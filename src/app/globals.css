@@ -39,8 +39,8 @@ input:not([type="checkbox"]), select { width: 100%; min-width: 0; height: 44px; 
 .map { position: relative; height: 26svh; background: var(--soft); }
 .map .map-canvas { position: absolute; inset: 0; }
 @media (min-width: 900px) {
-  .shell { display: grid; grid-template-columns: 460px 1fr; align-items: start; }
-  .panel { border-right: 1px solid var(--line); min-height: calc(100vh - 60px); padding: 28px; }
+  .shell { display: grid; grid-template-columns: clamp(320px, var(--panel, 420px), calc(100vw - 360px)) 9px minmax(0, 1fr); align-items: start; }
+  .panel { min-width: 0; min-height: calc(100vh - 60px); padding: 28px 24px 0; }
   .map { position: sticky; top: 60px; height: calc(100vh - 60px); }
 }
 
@@ -49,9 +49,18 @@ input:not([type="checkbox"]), select { width: 100%; min-width: 0; height: 44px; 
 .field legend { margin-bottom: 8px; }
 .field input, .field select { font-weight: 400; }
 .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
-.describe { display: flex; gap: 8px; }
-.start { display: flex; gap: 8px; align-items: end; }
-.start .field { flex: 1; min-width: 0; }
+.start { display: flex; gap: 8px; }
+.start .box { flex: 1; min-width: 0; }
+.square { flex: none; width: 44px; height: 44px; padding: 0; justify-content: center; }
+.resizer { display: none; position: sticky; top: 60px; z-index: 5; height: calc(100vh - 60px); cursor: col-resize; touch-action: none; border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
+.resizer::after { content: ""; position: absolute; top: calc(50% - 18px); left: 2px; width: 3px; height: 36px; border-radius: 3px; background: var(--line); transition: background .2s; }
+.resizer:hover::after, .resizer:focus-visible::after { background: var(--accent); }
+@media (min-width: 900px) { .resizer { display: block; } }
+.options { border: 1px solid var(--line); border-radius: 12px; }
+.options summary { display: flex; flex-direction: column; padding: 10px 14px; cursor: pointer; font-size: .85rem; font-weight: 600; }
+.options summary small { color: var(--muted); font-weight: 400; }
+.options > :not(summary) { margin: 0 14px 16px; }
+.submit { position: sticky; bottom: 0; z-index: 4; display: flex; flex-direction: column; gap: 8px; padding: 12px 0 20px; background: #fff; }
 .check { display: flex; gap: 8px; align-items: center; font-size: .9rem; font-weight: 400; }
 input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--accent); }
 
