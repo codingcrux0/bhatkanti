@@ -6,9 +6,10 @@ import { optimise, simulate, type Group, type Node, type Problem } from "./optim
 import { getGeometry, getMatrix, type Matrix } from "./routing";
 import { findPlace } from "./search";
 import { toClock, toMinutes, weekday } from "./time";
+import { journeys, summary, type Journey } from "./transit";
 import { liveMinutes, liveTrafficEnabled } from "./tomtom";
 import { trafficFactor, zoneMultiplier, zonesOnLeg } from "./traffic";
-import type { Food, LatLon, Meal, Mode, Plan, PlanRequest, Visit } from "./types";
+import type { Food, LatLon, Meal, Mode, Plan, PlanRequest, RoadMode, Visit } from "./types";
 import { rainByHour } from "./weather";
 
 export const MEALS: Record<Meal, { window: Interval; minutes: number }> = {
@@ -21,6 +22,8 @@ export const MEALS: Record<Meal, { window: Interval; minutes: number }> = {
 const PACE = { relaxed: 1.3, normal: 1, packed: 0.75 };
 const CANDIDATES_PER_MEAL = 6;
 const UNKNOWN_FOOD_HOURS: Interval[] = [[480, 1380]];
+// Timetables are searched once per starting point and slot of this many minutes.
+const TRANSIT_SLOT = 20;
 
 type Point = LatLon & {
   id: string;
@@ -61,6 +64,7 @@ export async function buildPlan(request: PlanRequest): Promise<Plan> {
   const departAt = toMinutes(request.startTime);
   const deadline = toMinutes(request.endTime);
   const mode: Mode = request.mode;
+  const road: RoadMode = mode === "transit" ? "auto" : mode;
 
   const points: Point[] = [];
   const nodes: Node[] = [];
@@ -107,11 +111,26 @@ export async function buildPlan(request: PlanRequest): Promise<Plan> {
   const zones = all.map((a) => all.map((b) => zonesOnLeg(a, b)));
 
   const penalty = zones.map((row) => row.map((list) => Math.max(0, ...list.map((z) => z.extra))));
+  const searched = new Map<string, (Journey | null)[]>();
+  const journeysFrom = (from: number, at: number) => {
+    const key = `${from}|${at}`;
+    let found = searched.get(key);
+    if (!found) searched.set(key, (found = journeys(all[from], all, at)));
+    return found;
+  };
+  // With no bus or metro running, the leg is taken by auto-rickshaw.
+  const byTransit = (from: number, to: number, at: number) => {
+    const journey = journeysFrom(from, at)[to];
+    if (journey) return journey.minutes;
+    const slow = 1 + (trafficFactor(at, weekend) * zoneMultiplier(penalty[from][to], at, weekend) - 1) * MODE.auto.traffic;
+    return matrix.minutes[from][to] * MODE.auto.speed * slow;
+  };
   const travel = (from: number, to: number, at: number) => {
     if (from === to) return 0;
+    if (mode === "transit") return byTransit(from, to, Math.floor(at / TRANSIT_SLOT) * TRANSIT_SLOT);
     const extra = penalty[from][to];
-    const slow = 1 + (trafficFactor(at, weekend) * zoneMultiplier(extra, at, weekend) - 1) * MODE[mode].traffic;
-    return matrix.minutes[from][to] * MODE[mode].speed * slow + (to === 0 ? 0 : MODE[mode].parking);
+    const slow = 1 + (trafficFactor(at, weekend) * zoneMultiplier(extra, at, weekend) - 1) * MODE[road].traffic;
+    return matrix.minutes[from][to] * MODE[road].speed * slow + (to === 0 ? 0 : MODE[road].parking);
   };
 
   const problem: Problem = { departAt, deadline, nodes, groups, travel, returnToStart: request.returnToStart };
@@ -121,7 +140,23 @@ export async function buildPlan(request: PlanRequest): Promise<Plan> {
   let legMinutes = travel;
 
   // Live traffic only for the legs of the few best orders, to stay inside the free quota.
-  if (liveTrafficEnabled() && best.order.length) {
+  const retime = (travelAt: Problem["travel"], orders = candidates) =>
+    orders
+      .map((c) => ({ order: c.order, ...simulate({ ...problem, travel: travelAt }, c.order) }))
+      .filter((c) => c.end <= deadline && fits(problem, c))
+      .sort((a, b) => a.end - b.end);
+
+  if (mode === "transit" && best.order.length) {
+    // The search used time slots. The day shown is timed from the exact minute of each departure.
+    const exact = (from: number, to: number, at: number) => (from === to ? 0 : byTransit(from, to, Math.round(at)));
+    let retimed = retime(exact);
+    // If waits push every order past the end time, plan again with some slack.
+    for (const slack of [20, 45, 90]) {
+      if (retimed.length) break;
+      retimed = retime(exact, optimise({ ...problem, deadline: deadline - slack }, 3));
+    }
+    if (retimed.length) [best, legMinutes] = [retimed[0], exact];
+  } else if (liveTrafficEnabled() && best.order.length) {
     const live = new Map<string, number>();
     await Promise.all(
       candidates.flatMap((candidate) => {
@@ -134,18 +169,15 @@ export async function buildPlan(request: PlanRequest): Promise<Plan> {
         if (last && request.returnToStart) hops.push({ from: last.node + 1, to: 0, at: last.leave });
         return hops.map(async (hop) => {
           const when = new Date(`${request.date}T${toClock(hop.at)}:00+05:30`);
-          const minutes = await liveMinutes(all[hop.from], all[hop.to], when, mode);
-          if (minutes !== null) live.set(`${hop.from}-${hop.to}`, minutes + (hop.to === 0 ? 0 : MODE[mode].parking));
+          const minutes = await liveMinutes(all[hop.from], all[hop.to], when, road);
+          if (minutes !== null) live.set(`${hop.from}-${hop.to}`, minutes + (hop.to === 0 ? 0 : MODE[road].parking));
         });
       }),
     );
     if (live.size) {
       trafficSource = "live";
       legMinutes = (from, to, at) => live.get(`${from}-${to}`) ?? travel(from, to, at);
-      const retimed = candidates
-        .map((c) => ({ order: c.order, ...simulate({ ...problem, travel: legMinutes }, c.order) }))
-        .filter((c) => c.end <= deadline && fits(problem, c))
-        .sort((a, b) => a.end - b.end);
+      const retimed = retime(legMinutes);
       if (retimed.length) best = retimed[0];
       else {
         best = optimise({ ...problem, travel: legMinutes })[0];
@@ -153,11 +185,28 @@ export async function buildPlan(request: PlanRequest): Promise<Plan> {
     }
   }
 
-  const leg = (from: number, to: number, at: number) => ({
-    km: +matrix.km[from][to].toFixed(1),
-    minutes: Math.round(legMinutes(from, to, at)),
-    zones: trafficFactor(at, weekend) >= 1.5 ? zones[from][to].map((z) => z.name) : [],
-  });
+  const tracks: [number, number][][] = [];
+  const walks: [number, number][][] = [];
+  let metroUsed = false;
+  const leg = (from: number, to: number, at: number): Visit["leg"] => {
+    const minutes = Math.round(legMinutes(from, to, at));
+    if (mode !== "transit") {
+      return {
+        km: +matrix.km[from][to].toFixed(1), minutes,
+        zones: trafficFactor(at, weekend) >= 1.5 ? zones[from][to].map((z) => z.name) : [],
+      };
+    }
+    const journey = journeysFrom(from, Math.round(at))[to];
+    if (!journey) {
+      tracks.push([[all[from].lon, all[from].lat], [all[to].lon, all[to].lat]]);
+      return { km: +matrix.km[from][to].toFixed(1), minutes, zones: [], ride: "Auto-rickshaw, no bus or metro at this time" };
+    }
+    metroUsed ||= journey.legs.some((l) => l.mode === "metro");
+    tracks.push(journey.legs.flatMap((l) => l.path));
+    walks.push(...journey.legs.filter((l) => l.mode === "walk").map((l) => l.path));
+    const km = journey.legs.reduce((sum, l) => sum + l.meters, 0) / 1000;
+    return { km: +km.toFixed(1), minutes, zones: [], ride: summary(journey) };
+  };
 
   let previous = 0;
   const visits: Visit[] = best.visits.map((v) => {
@@ -208,7 +257,7 @@ export async function buildPlan(request: PlanRequest): Promise<Plan> {
   }
 
   // Would leaving at a different time be meaningfully quicker?
-  if (visits.length && trafficSource === "estimated") {
+  if (visits.length && trafficSource === "estimated" && mode !== "transit") {
     // Time on the road or waiting at a door, which is what a different start time can change.
     const lost = (start: number, result: ReturnType<typeof simulate>) =>
       result.end - start - result.visits.reduce((sum, v) => sum + v.leave - v.begin, 0);
@@ -230,6 +279,13 @@ export async function buildPlan(request: PlanRequest): Promise<Plan> {
     }
   }
 
+  if (mode === "transit") {
+    alerts.push({
+      kind: "info",
+      text: `Bus and metro times come from published timetables, not live positions.${metroUsed ? " Metro single tickets cost about ₹10 to ₹35." : ""}`,
+    });
+  }
+
   const path = [request.start, ...visits, ...(returnLeg ? [request.start] : [])];
   const legs = [...visits.map((v) => v.leg), ...(returnLeg ? [returnLeg] : [])];
   return {
@@ -243,7 +299,8 @@ export async function buildPlan(request: PlanRequest): Promise<Plan> {
     alerts,
     trafficSource,
     routingSource: matrix.source,
-    geometry: await getGeometry(path),
+    geometry: mode === "transit" ? tracks.flat() : await getGeometry(path),
+    walks,
   };
 }
 

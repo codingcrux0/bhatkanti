@@ -9,7 +9,7 @@ import type { Plan, PlanRequest } from "@/lib/types";
 import { Itinerary } from "./Itinerary";
 import type { Guide } from "./Navigator";
 import { Resizer } from "./Resizer";
-import { PlanForm } from "./PlanForm";
+import { locate, PlanForm } from "./PlanForm";
 
 const MapView = dynamic(() => import("./MapView"), { ssr: false, loading: () => <div className="map" /> });
 
@@ -21,7 +21,7 @@ function defaultRequest(): PlanRequest {
   const date = tomorrow ? nowInPune(new Date(Date.now() + 86_400_000)).date : now.date;
   const startTime = toClock(tomorrow ? 9 * 60 : Math.max(next, 7 * 60));
   return {
-    date, start: AREAS[0], startTime, endTime: "21:00",
+    date, start: { ...AREAS[0], label: "" }, startTime, endTime: "21:00",
     stops: read("picks").map((id) => ({ id, must: true })).slice(0, 10),
     mode: "car", pace: "normal", meals: ["lunch"], veg: false, returnToStart: false,
   };
@@ -69,7 +69,12 @@ function Workspace() {
   useEffect(() => {
     if (shared && !opened.current) {
       opened.current = true;
-      void Promise.resolve().then(() => build(shared));
+      // Without a start, the link means "from where you are". The form says why if that fails.
+      void Promise.resolve().then(async () => {
+        if (shared.start.label) return build(shared);
+        const start = await locate().catch(() => null);
+        if (start) await build({ ...shared, start });
+      });
     }
   });
 

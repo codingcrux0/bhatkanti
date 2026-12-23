@@ -11,7 +11,8 @@ A day planner for Pune and PCMC, for locals and visitors. A college project that
 | Traffic | `src/lib/traffic.ts`, `tomtom.ts` | Estimated profile, optional live traffic |
 | Routing | `src/lib/routing.ts` | Local OSRM server, straight-line fallback |
 | Data | `data/`, `scripts/build-data.mjs` | Curated sights, food and stays from OpenStreetMap |
-| Directions | `src/components/Navigator.tsx`, `src/lib/nav.ts`, `/api/route` | Follows the device position, speaks each turn, and asks the router again after two fixes off the line. Car roads only; arrival times use the estimated traffic. Browsers share location only over HTTPS or on `localhost` |
+| Directions | `src/components/Navigator.tsx`, `src/lib/nav.ts`, `/api/route` | Follows the device position, speaks each turn, and asks the router again after two fixes off the line. Road or metro and bus; arrival times use the estimated traffic. Browsers share location only over HTTPS or on `localhost` |
+| Public transport | `src/lib/transit.ts`, `data/transit.json`, `scripts/build-transit.mjs` | Earliest-arrival search (RAPTOR) over bus and metro timetables, at most two changes. The optimiser searches in 20-minute slots; the day shown is re-timed to the exact minute. With nothing running, a leg is taken by auto |
 | Search | `src/lib/search.ts`, `scripts/build-index.mjs` | Every named place, searched on the server so the browser does not download it. The main colleges, hubs and hospitals are pinned with their short names in `data/pinned.json` |
 | Interface | `src/components/` | Plan, Explore and Saved screens |
 
@@ -39,6 +40,8 @@ With live traffic on, the three best orders are re-timed with live leg times and
 - OpenStreetMap lists fewer businesses than Google Maps, and has no reviews, photos or Street View.
 - Search matches the start of words and does not correct typing mistakes.
 - Searched places rarely have opening hours, so 06:00 to 23:00 is assumed.
-- No public transport (PMPML or metro), or walking routes.
+- Bus and metro times are timetables, not live positions, and bus fares are not shown.
+- The Pink Line is left out. Metro trains are assumed every 10 minutes, 7 at peak, from 06:00 to 23:00.
+- Walking is estimated from straight-line distance and drawn as a straight dotted line.
 - The dataset is small and some coordinates point to the road or area rather than the gate.
 - The API has no rate limit. Add one before putting it on the public internet with a paid or quota key.

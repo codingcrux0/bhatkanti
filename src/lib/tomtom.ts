@@ -1,12 +1,12 @@
 /** Live traffic for single legs. Used only when TOMTOM_API_KEY is set. */
-import type { LatLon, Mode } from "./types";
+import type { LatLon, RoadMode } from "./types";
 
 const cache = new Map<string, { at: number; minutes: number }>();
 const TTL = 3 * 60_000;
 
 export const liveTrafficEnabled = () => Boolean(process.env.TOMTOM_API_KEY);
 
-export async function liveMinutes(a: LatLon, b: LatLon, departAt: Date, mode: Mode): Promise<number | null> {
+export async function liveMinutes(a: LatLon, b: LatLon, departAt: Date, mode: RoadMode): Promise<number | null> {
   const key = process.env.TOMTOM_API_KEY;
   if (!key) return null;
   // The API rejects departure times in the past.

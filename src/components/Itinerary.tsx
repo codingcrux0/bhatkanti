@@ -89,7 +89,7 @@ export function Itinerary({ plan, busy, error, onEdit, onReplan, onGuide }: {
       <button type="button" className="link" onClick={onEdit}><ArrowLeft size={16} aria-hidden /> Change the plan</button>
       <h1>{plan.visits.length ? `Your day ends at ${plan.endTime}` : "Nothing fits that time"}</h1>
       <p className="muted">
-        {plan.totalKm} km · {duration(plan.travelMinutes)} on the road · {plan.trafficSource === "live" ? "Live traffic" : "Estimated traffic"}
+        {plan.totalKm} km · {duration(plan.travelMinutes)} {plan.request.mode === "transit" ? "travelling" : "on the road"} · {plan.request.mode === "transit" ? "Metro and bus timetables" : plan.trafficSource === "live" ? "Live traffic" : "Estimated traffic"}
         {plan.routingSource === "straight-line" && " · Road router offline, distances are rough"}
       </p>
 
@@ -111,6 +111,7 @@ export function Itinerary({ plan, busy, error, onEdit, onReplan, onGuide }: {
               <time>{v.begin}</time>
               <div>
                 <p className="leg">{v.leg.minutes} min · {v.leg.km} km{v.waitMinutes > 4 && ` · ${v.waitMinutes} min wait`}</p>
+                {v.leg.ride && <p className="ride">{v.leg.ride}</p>}
                 <strong>{v.kind === "meal" ? `${v.meal![0].toUpperCase()}${v.meal!.slice(1)} at ${v.name}` : v.name}</strong>
                 <small>
                   {v.area} · until {v.leave}
@@ -131,7 +132,7 @@ export function Itinerary({ plan, busy, error, onEdit, onReplan, onGuide }: {
         {plan.returnLeg && (
           <li className="origin">
             <time>{plan.endTime}</time>
-            <div><p className="leg">{plan.returnLeg.minutes} min · {plan.returnLeg.km} km</p><strong>Back at {plan.request.start.label}</strong></div>
+            <div><p className="leg">{plan.returnLeg.minutes} min · {plan.returnLeg.km} km</p>{plan.returnLeg.ride && <p className="ride">{plan.returnLeg.ride}</p>}<strong>Back at {plan.request.start.label}</strong></div>
           </li>
         )}
       </ol>

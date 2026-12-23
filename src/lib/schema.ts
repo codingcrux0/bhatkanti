@@ -27,7 +27,7 @@ export const planSchema = z
       .min(1, "Pick at least one place.")
       .max(10, "Pick at most 10 places for one day.")
       .refine((s) => new Set(s.map((x) => x.id)).size === s.length, "Each place can appear only once."),
-    mode: z.enum(["car", "bike", "auto"]),
+    mode: z.enum(["car", "bike", "auto", "transit"]),
     pace: z.enum(["relaxed", "normal", "packed"]),
     meals: z.array(z.enum(["breakfast", "lunch", "snack", "dinner"])).max(4),
     veg: z.boolean(),

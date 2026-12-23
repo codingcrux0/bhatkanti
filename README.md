@@ -8,14 +8,18 @@ traffic, food breaks and a map.
 ## What it does
 - Searches every named place in Pune and PCMC (about 26,000 from OpenStreetMap), with suggestions as you type
 - Finds the nearest restaurants, petrol pumps, ATMs, hospitals and more
+- Starts from your live location, or from a place you choose
+- Travels by car, two-wheeler, auto, or metro and PMPML bus, with walking to and from the stops
+- Draws the metro lines and stations on the map
 - Orders up to 10 places, looking ahead at closing times and rush hour
 - Adds breakfast, lunch, snack or dinner stops near your route, vegetarian if you like
 - Finds colleges by short names such as VIT, and lets you drag the side panel wider
 - Re-plans the remaining stops from your current location
-- Guides you to each stop on its own map: your live position, spoken turns, a new route if you stray
+- Guides you to each stop on its own map: your live position, spoken turns, a new route if you stray,
+  and a switch between road and metro and bus
 - Warns about known traffic bottlenecks and likely rain, and suggests a better start time
 - Suggests places from what you have planned before, for locals or visitors
-- Saves plans on your device and shares them by link
+- Saves plans on your device and shares them by link (your live location is left out of the link)
 
 ## Run it
 You need Node 24 and Docker.
@@ -42,8 +46,13 @@ npm run e2e     # browser tests in Chrome, phone and desktop
 
 ## Data and credits
 - Places, food, stays and roads: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL)
+- Metro lines and stations: OpenStreetMap
+- PMPML bus stops, routes and timetables: [croyla/pmpml-gtfs](https://github.com/croyla/pmpml-gtfs) (MIT-0), a
+  community feed that is not published by PMPML
 - Map tiles: [OpenFreeMap](https://openfreemap.org)
 - Weather: [Open-Meteo](https://open-meteo.com) (free for non-commercial use)
 - Opening hours are typical values and are **not verified**
+- Bus and metro times are timetables, not live positions. Metro hours and frequency are approximate.
+  The Pink Line is not included yet
 
 Refresh the data with `npm run data`. How it works is in [docs/DESIGN.md](docs/DESIGN.md).

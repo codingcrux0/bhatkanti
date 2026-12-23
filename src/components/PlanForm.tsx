@@ -1,8 +1,9 @@
 "use client";
 import { LocateFixed, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { inBounds } from "@/lib/geo";
 import { AREAS, placeById, PLACES } from "@/lib/places";
+import { MY_LOCATION } from "@/lib/share";
 import type { Meal, PlanRequest, Suggestion } from "@/lib/types";
 import { PlaceBox } from "./PlaceBox";
 
@@ -10,7 +11,7 @@ const MEALS: Meal[] = ["breakfast", "lunch", "snack", "dinner"];
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 const POPULAR = [...PLACES].sort((a, b) => b.popularity - a.popularity);
 const SHORTCUTS = ["Restaurant", "Cafe", "College", "Mall", "Hospital", "ATM", "Petrol pump", "Station"];
-const MODES: [PlanRequest["mode"], string][] = [["car", "Car"], ["bike", "Two-wheeler"], ["auto", "Auto"]];
+const MODES: [PlanRequest["mode"], string][] = [["car", "Car"], ["bike", "Two-wheeler"], ["auto", "Auto"], ["transit", "Metro & bus"]];
 const PACES: [PlanRequest["pace"], string][] = [["relaxed", "Relaxed"], ["normal", "Normal"], ["packed", "Packed"]];
 const AREA_SUGGESTIONS = AREAS.map((a) => ({ id: a.label, name: a.label, kind: "locality", area: "", lat: a.lat, lon: a.lon }));
 
@@ -19,11 +20,11 @@ export function locate(): Promise<PlanRequest["start"]> {
     if (!navigator.geolocation) return reject(new Error("This device cannot share its location."));
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
-        const point = { lat: coords.latitude, lon: coords.longitude, label: "My location" };
+        const point = { lat: coords.latitude, lon: coords.longitude, label: MY_LOCATION };
         if (inBounds(point)) resolve(point);
-        else reject(new Error("You seem to be outside Pune and PCMC. Choose a starting area instead."));
+        else reject(new Error("You seem to be outside Pune and PCMC. Choose where you start."));
       },
-      () => reject(new Error("Location was not shared. Choose a starting area instead.")),
+      () => reject(new Error("Location was not shared. Choose where you start.")),
       { enableHighAccuracy: true, timeout: 10_000, maximumAge: 30_000 },
     );
   });
@@ -50,6 +51,20 @@ export function PlanForm({ value, busy, error, onSubmit }: {
   const [form, setForm] = useState(value);
   const [note, setNote] = useState("");
   const set = (patch: Partial<PlanRequest>) => setForm((f) => ({ ...f, ...patch }));
+  const [locating, setLocating] = useState(!value.start.label);
+  const [changing, setChanging] = useState(false);
+  const [unlocated, setUnlocated] = useState("");
+
+  // The day starts where the person is, unless they have already said otherwise.
+  useEffect(() => {
+    if (value.start.label) return;
+    locate()
+      .then((start) => setForm((f) => (f.start.label ? f : { ...f, start })), (e: Error) => setUnlocated(e.message))
+      .finally(() => setLocating(false));
+  }, [value.start.label]);
+  const atMyLocation = form.start.label === MY_LOCATION && !changing;
+  // Says why no start was filled in, and goes once there is one.
+  const hint = note || (form.start.label ? "" : unlocated);
   const chosen = new Set(form.stops.map((s) => s.id));
   const popular = POPULAR.filter((p) => !chosen.has(p.id));
   const toSuggestion = (p: (typeof PLACES)[number]) => ({ ...p, kind: p.category });
@@ -66,18 +81,25 @@ export function PlanForm({ value, busy, error, onSubmit }: {
     <form className="form" onSubmit={(e) => { e.preventDefault(); onSubmit(form); }}>
       <h1>Plan your day in Pune</h1>
 
-      <div className="field">
-        <span aria-hidden>Starting from</span>
-        <div className="start">
-          <PlaceBox label="Starting from" placeholder="Area, college, road or landmark" near={form.start}
-            value={form.start.label} idle={AREA_SUGGESTIONS}
-            onPick={(p) => set({ start: { lat: p.lat, lon: p.lon, label: p.name.slice(0, 80) } })} />
-          <button type="button" className="ghost square" aria-label="Use my location" title="Use my location"
-            onClick={() => locate().then((start) => { set({ start }); setNote(""); }, (e: Error) => setNote(e.message))}>
-            <LocateFixed size={18} aria-hidden />
-          </button>
+      {atMyLocation ? (
+        <p className="here">
+          <LocateFixed size={16} aria-hidden /> Starting from your location
+          <button type="button" className="toggle" onClick={() => setChanging(true)}>Change</button>
+        </p>
+      ) : (
+        <div className="field">
+          <span aria-hidden>Starting from</span>
+          <div className="start">
+            <PlaceBox label="Starting from" placeholder={locating ? "Finding your location…" : "Area, college, road or landmark"} near={form.start}
+              value={form.start.label} idle={AREA_SUGGESTIONS}
+              onPick={(p) => { set({ start: { lat: p.lat, lon: p.lon, label: p.name.slice(0, 80) } }); setNote(""); }} />
+            <button type="button" className="ghost square" aria-label="Use my location" title="Use my location"
+              onClick={() => locate().then((start) => { set({ start }); setChanging(false); setNote(""); }, (e: Error) => setNote(e.message))}>
+              <LocateFixed size={18} aria-hidden />
+            </button>
+          </div>
         </div>
-      </div>
+      )}
 
       <fieldset className="field">
         <legend>Places to visit</legend>
@@ -145,9 +167,9 @@ export function PlanForm({ value, busy, error, onSubmit }: {
       </details>
 
       <div className="submit">
-        {(error || note) && <p className={error ? "error" : "muted"} role={error ? "alert" : "status"}>{error || note}</p>}
-        <button type="submit" className="primary" disabled={busy || !form.stops.length}>
-          {busy ? "Working out the best order…" : form.stops.length ? "Plan my day" : "Add a place to begin"}
+        {(error || hint) && <p className={error ? "error" : "muted"} role={error ? "alert" : "status"}>{error || hint}</p>}
+        <button type="submit" className="primary" disabled={busy || !form.stops.length || !form.start.label}>
+          {busy ? "Working out the best order…" : !form.stops.length ? "Add a place to begin" : form.start.label ? "Plan my day" : "Choose where you start"}
         </button>
       </div>
     </form>

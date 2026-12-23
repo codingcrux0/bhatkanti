@@ -29,7 +29,8 @@ export type Food = LatLon & {
 
 export type Stay = LatLon & { id: string; name: string; stars: string | null };
 
-export type Mode = "car" | "bike" | "auto";
+export type RoadMode = "car" | "bike" | "auto";
+export type Mode = RoadMode | "transit";
 export type Pace = "relaxed" | "normal" | "packed";
 export type Meal = "breakfast" | "lunch" | "snack" | "dinner";
 
@@ -46,7 +47,8 @@ export type PlanRequest = {
   returnToStart: boolean;
 };
 
-export type Leg = { km: number; minutes: number; zones: string[] };
+/** `ride` is how to go by bus and metro, when that is the way of travelling. */
+export type Leg = { km: number; minutes: number; zones: string[]; ride?: string };
 
 export type Visit = LatLon & {
   id: string;
@@ -76,4 +78,6 @@ export type Plan = {
   trafficSource: "live" | "estimated";
   routingSource: "roads" | "straight-line";
   geometry: [number, number][];
+  /** Parts of the geometry done on foot. */
+  walks?: [number, number][][];
 };

@@ -2,8 +2,12 @@
 import { km } from "./geo";
 import type { LatLon } from "./types";
 
-export type Step = { text: string; along: number };
-export type Route = { line: [number, number][]; steps: Step[]; meters: number; minutes: number };
+export type Step = { text: string; along: number; by?: "walk" | "bus" | "metro" };
+/** `arrive` is set for timetabled routes, and `walks` are the parts of the line done on foot. */
+export type Route = {
+  line: [number, number][]; steps: Step[]; meters: number; minutes: number;
+  arrive?: string; walks?: [number, number][][];
+};
 
 export type OsrmStep = { distance: number; name: string; ref?: string; maneuver: { type: string; modifier?: string; exit?: number } };
 

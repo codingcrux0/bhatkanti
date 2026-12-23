@@ -13,8 +13,16 @@ test.afterEach(() => expect(errors).toEqual([]));
 const noSideScroll = async (page: Page) =>
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 
-async function planTwoPlaces(page: Page) {
+async function chooseStart(page: Page) {
+  await page.getByRole("combobox", { name: "Starting from" }).fill("Shivajinagar");
+  await page.getByRole("option", { name: /^Shivajinagar/ }).first().click();
+}
+
+/** With `located`, the day starts from the device's position, so no start is chosen. */
+async function planTwoPlaces(page: Page, located = false) {
   await page.goto("/");
+  if (located) await expect(page.getByText("Starting from your location")).toBeVisible();
+  else await chooseStart(page);
   const box = page.getByRole("combobox", { name: "Search places" });
   for (const name of ["Shaniwar Wada", "Aga Khan Palace"]) {
     await box.fill(name);
@@ -44,7 +52,9 @@ test("a shared link rebuilds the plan", async ({ page, context }) => {
   await expect(other.getByRole("heading", { name: /Your day ends at/ })).toBeVisible();
 });
 
-test("explore adds a place to the plan", async ({ page }) => {
+test("explore adds a place to the plan", async ({ page, context }) => {
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: 18.5308, longitude: 73.8475 });
   await page.goto("/explore");
   await page.getByRole("button", { name: "I am visiting" }).click();
   await page.getByRole("button", { name: "Add to plan" }).first().click();
@@ -56,7 +66,7 @@ test("explore adds a place to the plan", async ({ page }) => {
 test("re-plans from the current location", async ({ page, context }) => {
   await context.grantPermissions(["geolocation"]);
   await context.setGeolocation({ latitude: 18.5593, longitude: 73.8078 });
-  await planTwoPlaces(page);
+  await planTwoPlaces(page, true);
   const sent = page.waitForRequest("**/api/plan");
   await page.getByRole("button", { name: "Re-plan from here" }).click();
   expect((await sent).postDataJSON().start.label).toBe("My location");
@@ -114,7 +124,7 @@ test("the side panel can be dragged wider and remembers it", async ({ page, isMo
 test("directions follow the device and notice the arrival", async ({ page, context }) => {
   await context.grantPermissions(["geolocation"]);
   await context.setGeolocation({ latitude: 18.5308, longitude: 73.8475, accuracy: 10 });
-  await planTwoPlaces(page);
+  await planTwoPlaces(page, true);
   await page.getByRole("button", { name: "Start directions" }).click();
   const first = await page.getByRole("heading", { level: 1 }).innerText();
   await expect(page.getByText(/about \d+ min · there by/)).toBeVisible();
@@ -134,6 +144,57 @@ test("directions still show a route when location is refused", async ({ page }) 
   await page.getByRole("button", { name: "Start directions" }).click();
   await expect(page.getByText(/Live guidance needs your location/)).toBeVisible();
   await expect(page.getByText(/about \d+ min · there by/)).toBeVisible();
-  await page.getByText("All turns").click();
+  await page.getByText("All steps").click();
   await expect(page.locator(".steps li").last()).toContainText("You have arrived");
+});
+
+test("starts from the live position and keeps it out of the link", async ({ page, context }) => {
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: 18.5593, longitude: 73.8078 });
+  await planTwoPlaces(page, true);
+  const link = new URL(page.url()).searchParams.get("p")!;
+  expect(JSON.parse(Buffer.from(link, "base64url").toString()).start.label).toBe("");
+  await page.reload();
+  await expect(page.getByRole("heading", { name: /Your day ends at/ })).toBeVisible();
+});
+
+test("asks where to start when location is refused", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("status")).toContainText("Choose where you start");
+  await expect(page.getByRole("combobox", { name: "Starting from" })).toHaveValue("");
+  await noSideScroll(page);
+});
+
+test("plans and guides a day by metro and bus", async ({ page }) => {
+  await page.goto("/");
+  await chooseStart(page);
+  const box = page.getByRole("combobox", { name: "Search places" });
+  for (const name of ["Shaniwar Wada", "Aga Khan Palace"]) {
+    await box.fill(name);
+    await page.getByRole("option", { name: new RegExp(`^${name}`) }).first().click();
+  }
+  await page.getByLabel("Date").fill("2027-01-09");
+  await page.getByLabel("Leave at").fill("10:00");
+  await page.getByText("Trip options").click();
+  await page.getByRole("button", { name: "Metro & bus" }).click();
+  await noSideScroll(page);
+  await page.getByRole("button", { name: "Plan my day" }).click();
+  await expect(page.locator(".ride").first()).toContainText(/Bus |Line|Walk/);
+  await expect(page.getByText(/published timetables, not live positions/)).toBeVisible();
+  await noSideScroll(page);
+  // Directions use the time now, so late at night there may be no service.
+  await page.getByRole("button", { name: "Start directions" }).click();
+  await expect(page.getByRole("button", { name: "Metro & bus" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText(/there by|No bus or metro connects/).first()).toBeVisible();
+  errors = errors.filter((e) => !e.includes("404"));
+  await page.getByRole("button", { name: "Auto" }).click();
+  await expect(page.getByText(/about \d+ min · there by/)).toBeVisible();
+  await noSideScroll(page);
+});
+
+test("the metro lines can be hidden on the map", async ({ page }) => {
+  await page.goto("/");
+  const toggle = page.getByRole("button", { name: "Metro lines" });
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
 });

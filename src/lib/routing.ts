@@ -3,7 +3,7 @@ import { instruction, type OsrmStep, type Route } from "./nav";
 import { trafficFactor } from "./traffic";
 import { MODE } from "./modes";
 import { nowInPune, toMinutes, weekday } from "./time";
-import type { LatLon, Mode } from "./types";
+import type { LatLon, RoadMode } from "./types";
 
 const OSRM = process.env.OSRM_URL ?? "http://127.0.0.1:5050";
 const coords = (points: LatLon[]) => points.map((p) => `${p.lon},${p.lat}`).join(";");
@@ -52,7 +52,7 @@ export async function getGeometry(points: LatLon[]): Promise<[number, number][]>
 }
 
 /** A drivable route with its turns, or null when the router cannot give one. */
-export async function getRoute(from: LatLon, to: LatLon, mode: Mode): Promise<Route | null> {
+export async function getRoute(from: LatLon, to: LatLon, mode: RoadMode): Promise<Route | null> {
   try {
     const res = await fetch(`${OSRM}/route/v1/driving/${coords([from, to])}?overview=full&geometries=geojson&steps=true`, {
       signal: AbortSignal.timeout(4000),
