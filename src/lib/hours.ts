@@ -64,3 +64,18 @@ export function openStatus(hours: string | null, day: number, minute: number): "
   if (!week) return "unknown";
   return week[day].some(([o, c]) => minute >= o && minute < c) ? "open" : "closed";
 }
+
+/** "Open now · closes 18:30", or when it next opens today. */
+export function closingLine(hours: string | null, day: number, minute: number): string {
+  const week = hours ? parseHours(hours) : null;
+  if (!week) return "Hours not listed";
+  if (hours!.trim() === "24/7") return "Open 24 hours";
+  const clock = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+  // A late night may still be running from the day before.
+  const late = week[(day + 6) % 7].find(([, c]) => minute + 1440 < c);
+  const current = late ?? week[day].find(([o, c]) => minute >= o && minute < c);
+  if (current) return `Open now · closes ${clock(current[1])}`;
+  const next = week[day].find(([o]) => o > minute);
+  if (next) return `Closed now · opens ${clock(next[0])}`;
+  return week[day].length ? "Closed for today" : "Closed today";
+}

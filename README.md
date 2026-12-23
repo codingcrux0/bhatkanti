@@ -11,6 +11,7 @@ traffic, food breaks and a map.
 - Starts from your live location, or from a place you choose
 - Travels by car, two-wheeler, auto, or metro and PMPML bus, with walking to and from the stops
 - Draws the metro lines and stations on the map
+- Rest the pointer on a place for its closing time and, for the main sights, a popularity rating (our estimate)
 - Orders up to 10 places, looking ahead at closing times and rush hour
 - Adds breakfast, lunch, snack or dinner stops near your route, vegetarian if you like
 - Finds colleges by short names such as VIT, and lets you drag the side panel wider

@@ -3,6 +3,7 @@ import { MapPin, Search } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { km } from "@/lib/geo";
 import type { LatLon, Suggestion } from "@/lib/types";
+import { cardData } from "./HoverCard";
 
 /** A search box with a dropdown of suggestions that fills as you type. */
 export function PlaceBox({ label, placeholder, near, idle, shortcuts = [], value = "", onPick }: {
@@ -73,7 +74,7 @@ export function PlaceBox({ label, placeholder, near, idle, shortcuts = [], value
           )}
           <ul id={listId} role="listbox" aria-label={label}>
             {options.map((s, i) => (
-              <li key={s.id} id={`${listId}-${i}`} role="option" aria-selected={i === active}
+              <li key={s.id} id={`${listId}-${i}`} role="option" aria-selected={i === active} data-card={cardData(s)}
                 onMouseEnter={() => setActive(i)} onClick={() => pick(s)}>
                 <MapPin size={15} aria-hidden />
                 <span><strong>{s.name}</strong><small>{[s.kind, s.area].filter(Boolean).join(" · ")}</small></span>

@@ -6,6 +6,7 @@ import { openStatus } from "@/lib/hours";
 import { read, write } from "@/lib/storage";
 import { nowInPune, toMinutes, weekday } from "@/lib/time";
 import type { Plan, PlanRequest, Stay } from "@/lib/types";
+import { cardData } from "./HoverCard";
 import { Navigator, type Guide, type Target } from "./Navigator";
 import { locate } from "./PlanForm";
 
@@ -112,7 +113,7 @@ export function Itinerary({ plan, busy, error, onEdit, onReplan, onGuide }: {
               <div>
                 <p className="leg">{v.leg.minutes} min · {v.leg.km} km{v.waitMinutes > 4 && ` · ${v.waitMinutes} min wait`}</p>
                 {v.leg.ride && <p className="ride">{v.leg.ride}</p>}
-                <strong>{v.kind === "meal" ? `${v.meal![0].toUpperCase()}${v.meal!.slice(1)} at ${v.name}` : v.name}</strong>
+                <strong data-card={cardData(v)} tabIndex={0}>{v.kind === "meal" ? `${v.meal![0].toUpperCase()}${v.meal!.slice(1)} at ${v.name}` : v.name}</strong>
                 <small>
                   {v.area} · until {v.leave}
                   {v.hours && ` · Hours ${v.hours.replaceAll(";", ",")}`}

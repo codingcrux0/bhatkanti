@@ -5,6 +5,7 @@ import { inBounds } from "@/lib/geo";
 import { AREAS, placeById, PLACES } from "@/lib/places";
 import { MY_LOCATION } from "@/lib/share";
 import type { Meal, PlanRequest, Suggestion } from "@/lib/types";
+import { cardData } from "./HoverCard";
 import { PlaceBox } from "./PlaceBox";
 
 const MEALS: Meal[] = ["breakfast", "lunch", "snack", "dinner"];
@@ -108,7 +109,7 @@ export function PlanForm({ value, busy, error, onSubmit }: {
             const place = placeById.get(stop.id) ?? stop.spot!;
             return (
               <li key={stop.id}>
-                <span><strong>{place.name}</strong><small>{place.area}</small></span>
+                <span data-card={cardData({ id: stop.id, name: place.name, area: place.area })}><strong>{place.name}</strong><small>{place.area}</small></span>
                 <button type="button" className="toggle" aria-pressed={stop.must}
                   onClick={() => set({ stops: form.stops.map((s) => (s.id === stop.id ? { ...s, must: !s.must } : s)) })}>
                   {stop.must ? "Must see" : "If time"}

@@ -198,3 +198,20 @@ test("the metro lines can be hidden on the map", async ({ page }) => {
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-pressed", "false");
 });
+
+test("resting on a place shows its hours and rating", async ({ page }) => {
+  await planTwoPlaces(page);
+  const card = page.getByRole("tooltip");
+  await page.locator(".timeline strong[data-card]", { hasText: "Shaniwar Wada" }).hover();
+  await page.waitForTimeout(800);
+  await expect(card).toHaveCount(0);
+  await expect(card).toContainText(/Popularity 5 of 5/);
+  await expect(card).toContainText(/Open now|Closed/);
+  await noSideScroll(page);
+  await page.mouse.move(0, 0);
+  await expect(card).toHaveCount(0);
+  await page.locator(".pin[data-card]").first().click({ force: true });
+  await expect(card).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(card).toHaveCount(0);
+});

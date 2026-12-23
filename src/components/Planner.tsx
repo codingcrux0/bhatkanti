@@ -7,6 +7,7 @@ import { read, useHydrated, write } from "@/lib/storage";
 import { nowInPune, toClock, toMinutes } from "@/lib/time";
 import type { Plan, PlanRequest } from "@/lib/types";
 import { Itinerary } from "./Itinerary";
+import { HoverCard } from "./HoverCard";
 import type { Guide } from "./Navigator";
 import { Resizer } from "./Resizer";
 import { locate, PlanForm } from "./PlanForm";
@@ -90,6 +91,7 @@ function Workspace() {
       </section>
       <Resizer />
       <MapView plan={plan} start={request.start} stops={request.stops} guide={guide} />
+      <HoverCard />
     </main>
   );
 }

@@ -4,11 +4,13 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useRef, useState } from "react";
 import { placeById } from "@/lib/places";
 import metro from "@data/metro.json";
+import { cardData } from "./HoverCard";
 import type { Guide } from "./Navigator";
 import type { LatLon, Plan, Stop } from "@/lib/types";
 
 setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
 
+type Pin = LatLon & { id: string; name: string; area: string; hours?: string | null };
 const METRO_LAYERS = ["metro-line", "metro-station", "metro-name"];
 const lines = (parts: number[][][]) => ({
   type: "FeatureCollection" as const,
@@ -34,7 +36,7 @@ export default function MapView({ plan, start, stops, guide }: { plan: Plan | nu
   const [rail, setRail] = useState(true);
   const from = plan ? plan.request.start : start;
   // No origin pin until there is a known start.
-  const key = JSON.stringify([from.label ? from : null, stops.map((s) => s.spot ?? placeById.get(s.id)!)]);
+  const key = JSON.stringify([from.label ? from : null, stops.map((s) => ({ id: s.id, ...(s.spot ?? placeById.get(s.id)!) }))]);
 
   useEffect(() => {
     let instance: Map;
@@ -88,14 +90,18 @@ export default function MapView({ plan, start, stops, guide }: { plan: Plan | nu
   useEffect(() => {
     const m = map.current;
     if (!m || !ready) return;
-    const [origin, chosen] = JSON.parse(key) as [LatLon | null, LatLon[]];
-    const points: LatLon[] = plan ? plan.visits : chosen;
-    const all = origin ? [origin, ...points] : points;
+    const [origin, chosen] = JSON.parse(key) as [LatLon | null, Pin[]];
+    const points: Pin[] = plan ? plan.visits : chosen;
+    const all: LatLon[] = origin ? [origin, ...points] : points;
     const markers = all.map((p, i) => {
       const number = origin ? i : i + 1;
       const el = document.createElement("span");
       el.className = number ? "pin" : "pin origin";
       el.textContent = number && plan ? String(number) : "";
+      if (number) {
+        el.dataset.card = cardData(points[number - 1]);
+        el.tabIndex = 0;
+      }
       return new Marker({ element: el }).setLngLat([p.lon, p.lat]).addTo(m);
     });
     (m.getSource("route") as GeoJSONSource).setData({
