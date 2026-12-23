@@ -4,7 +4,7 @@ import { closingLine } from "@/lib/hours";
 import { placeById } from "@/lib/places";
 import { nowInPune, toMinutes, weekday } from "@/lib/time";
 
-const DELAY = 2000;
+const DELAY = 700;
 
 type Details = { id: string; name: string; area?: string; hours?: string | null };
 

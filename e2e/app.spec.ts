@@ -203,7 +203,7 @@ test("resting on a place shows its hours and rating", async ({ page }) => {
   await planTwoPlaces(page);
   const card = page.getByRole("tooltip");
   await page.locator(".timeline div[data-card]", { hasText: "Shaniwar Wada" }).hover();
-  await page.waitForTimeout(800);
+  await page.waitForTimeout(300);
   await expect(card).toHaveCount(0);
   await expect(card).toContainText(/Popularity 5 of 5/);
   await expect(card).toContainText(/Open now|Closed/);
