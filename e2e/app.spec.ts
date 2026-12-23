@@ -215,3 +215,14 @@ test("resting on a place shows its hours and rating", async ({ page }) => {
   await page.keyboard.press("Escape");
   await expect(card).toHaveCount(0);
 });
+
+test("a day can start from any place, not just an area", async ({ page }) => {
+  await page.goto("/");
+  const start = page.getByRole("combobox", { name: "Starting from" });
+  await start.click();
+  await expect(page.getByRole("button", { name: "College", exact: true })).toBeVisible();
+  await start.fill("vit");
+  await page.getByRole("option", { name: /Vishwakarma Institute of Technology/ }).first().click();
+  await expect(start).toHaveValue(/Vishwakarma Institute/);
+  await noSideScroll(page);
+});

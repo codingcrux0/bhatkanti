@@ -2,7 +2,7 @@
 import { LocateFixed, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { inBounds } from "@/lib/geo";
-import { AREAS, placeById, PLACES } from "@/lib/places";
+import { placeById, PLACES } from "@/lib/places";
 import { MY_LOCATION } from "@/lib/share";
 import type { Meal, PlanRequest, Suggestion } from "@/lib/types";
 import { cardData } from "./HoverCard";
@@ -11,10 +11,10 @@ import { PlaceBox } from "./PlaceBox";
 const MEALS: Meal[] = ["breakfast", "lunch", "snack", "dinner"];
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 const POPULAR = [...PLACES].sort((a, b) => b.popularity - a.popularity);
+const toSuggestion = (p: (typeof PLACES)[number]) => ({ ...p, kind: p.category });
 const SHORTCUTS = ["Restaurant", "Cafe", "College", "Mall", "Hospital", "ATM", "Petrol pump", "Station"];
 const MODES: [PlanRequest["mode"], string][] = [["car", "Car"], ["bike", "Two-wheeler"], ["auto", "Auto"], ["transit", "Metro & bus"]];
 const PACES: [PlanRequest["pace"], string][] = [["relaxed", "Relaxed"], ["normal", "Normal"], ["packed", "Packed"]];
-const AREA_SUGGESTIONS = AREAS.map((a) => ({ id: a.label, name: a.label, kind: "locality", area: "", lat: a.lat, lon: a.lon }));
 
 export function locate(): Promise<PlanRequest["start"]> {
   return new Promise((resolve, reject) => {
@@ -68,7 +68,6 @@ export function PlanForm({ value, busy, error, onSubmit }: {
   const hint = note || (form.start.label ? "" : unlocated);
   const chosen = new Set(form.stops.map((s) => s.id));
   const popular = POPULAR.filter((p) => !chosen.has(p.id));
-  const toSuggestion = (p: (typeof PLACES)[number]) => ({ ...p, kind: p.category });
 
   const add = (id: string, spot?: Suggestion) => {
     if (chosen.has(id)) return setNote("That place is already in your day.");
@@ -91,8 +90,8 @@ export function PlanForm({ value, busy, error, onSubmit }: {
         <div className="field">
           <span aria-hidden>Starting from</span>
           <div className="start">
-            <PlaceBox label="Starting from" placeholder={locating ? "Finding your location…" : "Area, college, road or landmark"} near={form.start}
-              value={form.start.label} idle={AREA_SUGGESTIONS}
+            <PlaceBox label="Starting from" placeholder={locating ? "Finding your location…" : "Search colleges, landmarks, shops"} near={form.start}
+              value={form.start.label} idle={POPULAR.slice(0, 6).map(toSuggestion)} shortcuts={SHORTCUTS}
               onPick={(p) => { set({ start: { lat: p.lat, lon: p.lon, label: p.name.slice(0, 80) } }); setNote(""); }} />
             <button type="button" className="ghost square" aria-label="Use my location" title="Use my location"
               onClick={() => locate().then((start) => { set({ start }); setChanging(false); setNote(""); }, (e: Error) => setNote(e.message))}>
