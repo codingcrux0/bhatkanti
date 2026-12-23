@@ -202,7 +202,7 @@ test("the metro lines can be hidden on the map", async ({ page }) => {
 test("resting on a place shows its hours and rating", async ({ page }) => {
   await planTwoPlaces(page);
   const card = page.getByRole("tooltip");
-  await page.locator(".timeline strong[data-card]", { hasText: "Shaniwar Wada" }).hover();
+  await page.locator(".timeline div[data-card]", { hasText: "Shaniwar Wada" }).hover();
   await page.waitForTimeout(800);
   await expect(card).toHaveCount(0);
   await expect(card).toContainText(/Popularity 5 of 5/);
@@ -224,5 +224,12 @@ test("a day can start from any place, not just an area", async ({ page }) => {
   await start.fill("vit");
   await page.getByRole("option", { name: /Vishwakarma Institute of Technology/ }).first().click();
   await expect(start).toHaveValue(/Vishwakarma Institute/);
+  await noSideScroll(page);
+});
+
+test("the details box also opens on the explore page", async ({ page }) => {
+  await page.goto("/explore");
+  await page.locator(".cards li").first().hover();
+  await expect(page.getByRole("tooltip")).toBeVisible();
   await noSideScroll(page);
 });

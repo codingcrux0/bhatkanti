@@ -134,6 +134,7 @@ export default function MapView({ plan, start, stops, guide }: { plan: Plan | nu
     if (!line || !to) return;
     const el = document.createElement("span");
     el.className = "pin goal";
+    el.dataset.card = cardData(to);
     const marker = new Marker({ element: el }).setLngLat([to.lon, to.lat]).addTo(m);
     const bounds = new LngLatBounds();
     for (const c of line) bounds.extend(c);

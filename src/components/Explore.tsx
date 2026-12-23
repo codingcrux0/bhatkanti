@@ -3,6 +3,7 @@ import { Check, Plus } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { PLACES } from "@/lib/places";
+import { cardData } from "./HoverCard";
 import { useHydrated, useStored, write } from "@/lib/storage";
 import { suggest, type Audience } from "@/lib/suggest";
 import { nowInPune } from "@/lib/time";
@@ -41,7 +42,7 @@ export function Explore() {
       </div>
       <ul className="cards">
         {list.map(({ place, reason }) => (
-          <li key={place.id}>
+          <li key={place.id} data-card={cardData(place)}>
             <span className="tag">{cap(place.category)} · {place.area}</span>
             <h2>{place.name}</h2>
             <p>{place.note}</p>

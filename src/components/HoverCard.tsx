@@ -19,13 +19,19 @@ export function HoverCard() {
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
     let over: HTMLElement | null = null;
+    // Where the pointer rests, so the box opens next to it even over a wide row.
+    let pointer: DOMRect | null = null;
+    const move = (e: Event) => {
+      const { clientX, clientY } = e as PointerEvent;
+      pointer = new DOMRect(clientX - 12, clientY - 12, 24, 24);
+    };
     const hide = () => {
       clearTimeout(timer);
       over = null;
       setShown(null);
     };
     const show = (el: HTMLElement) => {
-      if (el.isConnected) setShown({ place: JSON.parse(el.dataset.card!), anchor: el.getBoundingClientRect() });
+      if (el.isConnected) setShown({ place: JSON.parse(el.dataset.card!), anchor: pointer ?? el.getBoundingClientRect() });
     };
     const target = (e: Event) => (e.target as Element).closest?.<HTMLElement>("[data-card]") ?? null;
     const enter = (e: Event) => {
@@ -46,7 +52,7 @@ export function HoverCard() {
     };
     const key = (e: KeyboardEvent) => e.key === "Escape" && hide();
     const events: [string, (e: Event) => void][] = [
-      ["pointerover", enter], ["focusin", enter], ["pointerdown", hide], ["click", tap],
+      ["pointerover", enter], ["pointermove", move], ["focusin", (e) => { pointer = null; enter(e); }], ["pointerdown", hide], ["click", tap],
       ["scroll", hide], ["wheel", hide], ["keydown", key as (e: Event) => void],
     ];
     for (const [name, fn] of events) document.addEventListener(name, fn, true);

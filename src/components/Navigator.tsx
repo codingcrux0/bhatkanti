@@ -5,9 +5,10 @@ import { inBounds, km } from "@/lib/geo";
 import { distance, progress, type Route } from "@/lib/nav";
 import { nowInPune, toClock, toMinutes } from "@/lib/time";
 import type { LatLon, Mode } from "@/lib/types";
+import { cardData } from "./HoverCard";
 
-export type Target = LatLon & { id: string; name: string };
-export type Guide = { line: [number, number][]; walks?: [number, number][][]; here: LatLon | null; to: LatLon };
+export type Target = LatLon & { id: string; name: string; area?: string; hours?: string | null };
+export type Guide = { line: [number, number][]; walks?: [number, number][][]; here: LatLon | null; to: Target };
 
 // Buses and trains are followed loosely, as their tracks are coarser and a new route mid-ride is no help.
 const OFF_ROUTE_METRES = { road: 50, transit: 300 };
@@ -154,7 +155,7 @@ export function Navigator({ target, from, mode, nextName, onGuide, onArrived, on
       </div>
 
       <div>
-        <h1>{target.name}</h1>
+        <h1 data-card={cardData(target)}>{target.name}</h1>
         {route && !arrived && (
           <p className="muted">{distance(left)} · about {minutes} min · there by {route.arrive ?? toClock(toMinutes(nowInPune().time) + minutes)}</p>
         )}

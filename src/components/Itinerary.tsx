@@ -110,10 +110,10 @@ export function Itinerary({ plan, busy, error, onEdit, onReplan, onGuide }: {
           return (
             <li key={v.id} className={done.includes(v.id) ? "done" : v.kind} style={{ animationDelay: `${i * 45}ms` }}>
               <time>{v.begin}</time>
-              <div>
+              <div data-card={cardData(v)}>
                 <p className="leg">{v.leg.minutes} min · {v.leg.km} km{v.waitMinutes > 4 && ` · ${v.waitMinutes} min wait`}</p>
                 {v.leg.ride && <p className="ride">{v.leg.ride}</p>}
-                <strong data-card={cardData(v)} tabIndex={0}>{v.kind === "meal" ? `${v.meal![0].toUpperCase()}${v.meal!.slice(1)} at ${v.name}` : v.name}</strong>
+                <strong tabIndex={0}>{v.kind === "meal" ? `${v.meal![0].toUpperCase()}${v.meal!.slice(1)} at ${v.name}` : v.name}</strong>
                 <small>
                   {v.area} · until {v.leave}
                   {v.hours && ` · Hours ${v.hours.replaceAll(";", ",")}`}
@@ -152,7 +152,7 @@ export function Itinerary({ plan, busy, error, onEdit, onReplan, onGuide }: {
       {stays && (
         <ul className="stays">
           {stays.map((s) => (
-            <li key={s.id}><strong>{s.name}</strong><small>{s.km.toFixed(1)} km from your last stop</small>
+            <li key={s.id} data-card={cardData(s)}><strong>{s.name}</strong><small>{s.km.toFixed(1)} km from your last stop</small>
               <span className="actions"><button type="button" onClick={() => go(s)}><Navigation size={14} aria-hidden /> Directions</button></span></li>
           ))}
         </ul>

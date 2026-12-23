@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { encodeRequest } from "@/lib/share";
 import { useStored, write } from "@/lib/storage";
+import { cardData } from "./HoverCard";
 
 export function Saved() {
   const saved = useStored("saved");
@@ -17,7 +18,7 @@ export function Saved() {
             <span className="tag">{plan.request.date} · From {plan.request.start.label}</span>
             <h2>{plan.visits.filter((v) => v.kind === "place").map((v) => v.name).join(", ")}</h2>
             <ol className="compact">
-              {plan.visits.map((v) => <li key={v.id}><time>{v.begin}</time> {v.name}</li>)}
+              {plan.visits.map((v) => <li key={v.id} data-card={cardData(v)}><time>{v.begin}</time> {v.name}</li>)}
             </ol>
             <span className="actions">
               <a href={`/?p=${encodeRequest(plan.request)}`}>Plan again with current timings</a>
