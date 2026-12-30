@@ -48,6 +48,7 @@ Without a key, times are estimates and the app labels them that way.
 npm run check   # types, lint, unit tests, build
 npm run e2e     # browser tests in Chrome, phone and desktop
 npm run bench   # compare the optimiser with simpler methods (needs the local router)
+npm run bench:official   # published benchmarks; tests/official.test.ts says which files to download
 ```
 
 ## Data and credits

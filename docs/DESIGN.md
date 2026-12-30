@@ -51,6 +51,12 @@ estimated orders are re-timed with live leg times and the quickest is kept.
 It matched the best of all 720 orders on 500 of 500 days. These figures say the search is correct for the traffic
 estimate, not that the estimate matches the real roads.
 
+### Published benchmarks
+`npm run bench:official` gives the ordering engine standard problems with published answers. It matched all nine:
+TSPLIB95 burma14, ulysses16, gr17 and br17, and the Potvin and Bengio time-window instances rc_202.2, rc_203.4,
+rc_205.1, rc_206.1 and rc_207.4 (best known makespan). These are the instances within the 16-place limit. Their
+travel times do not change through the day, so they do not test the traffic model.
+
 ## Decisions
 | Decision | Why |
 | --- | --- |

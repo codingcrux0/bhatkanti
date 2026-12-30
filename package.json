@@ -13,6 +13,7 @@
     "lint": "eslint .",
     "test": "vitest run",
     "bench": "BENCH=1 vitest run tests/benchmark.test.ts --disableConsoleIntercept",
+    "bench:official": "vitest run tests/official.test.ts --disableConsoleIntercept",
     "e2e": "playwright test",
     "check": "npm run typecheck && npm run lint && npm test && npm run build",
     "data": "node scripts/build-data.mjs && node scripts/build-index.mjs && node scripts/build-transit.mjs"
