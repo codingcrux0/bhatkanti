@@ -8,7 +8,7 @@ import { findPlace } from "./search";
 import { toClock, toMinutes, weekday } from "./time";
 import { journeys, summary, type Journey } from "./transit";
 import { liveMinutes, liveTrafficEnabled } from "./tomtom";
-import { trafficFactor, trafficLevel, zoneMultiplier, zonesOnLeg } from "./traffic";
+import { congestion, driveMinutes, trafficFactor, trafficLevel, zonesOnLeg } from "./traffic";
 import type { Food, LatLon, Meal, Mode, Plan, PlanRequest, RoadMode, Visit } from "./types";
 import { rainByHour } from "./weather";
 
@@ -122,17 +122,13 @@ export async function buildPlan(request: PlanRequest): Promise<Plan> {
   const byTransit = (from: number, to: number, at: number) => {
     const journey = journeysFrom(from, at)[to];
     if (journey) return journey.minutes;
-    const slow = 1 + (estimatedRatio(from, to, at) - 1) * MODE.auto.traffic;
-    return matrix.minutes[from][to] * MODE.auto.speed * slow;
+    return driveMinutes(matrix.minutes[from][to], penalty[from][to], at, weekend, "auto");
   };
-  // Congestion on the road itself, so it is the same for every vehicle.
-  const estimatedRatio = (from: number, to: number, at: number) =>
-    trafficFactor(at, weekend) * zoneMultiplier(penalty[from][to], at, weekend);
   const travel = (from: number, to: number, at: number) => {
     if (from === to) return 0;
     if (mode === "transit") return byTransit(from, to, Math.floor(at / TRANSIT_SLOT) * TRANSIT_SLOT);
-    const slow = 1 + (estimatedRatio(from, to, at) - 1) * MODE[road].traffic;
-    return matrix.minutes[from][to] * MODE[road].speed * slow + (to === 0 ? 0 : MODE[road].parking);
+    const drive = driveMinutes(matrix.minutes[from][to], penalty[from][to], at, weekend, road);
+    return drive + (to === 0 ? 0 : MODE[road].parking);
   };
 
   const problem: Problem = { departAt, deadline, nodes, groups, travel, returnToStart: request.returnToStart, keepOrder: request.keepOrder };
@@ -200,7 +196,7 @@ export async function buildPlan(request: PlanRequest): Promise<Plan> {
       const measured = live.get(`${from}-${to}`);
       const free = matrix.minutes[from][to] * MODE[road].speed;
       // Two stops at the same spot have no free-flow time to compare with.
-      const ratio = measured === undefined ? estimatedRatio(from, to, at) : free ? measured / free : 1;
+      const ratio = measured === undefined ? congestion(penalty[from][to], at, weekend) : free ? measured / free : 1;
       return {
         km: +matrix.km[from][to].toFixed(1), minutes,
         zones: trafficFactor(at, weekend) >= 1.5 ? zones[from][to].map((z) => z.name) : [],
@@ -210,7 +206,7 @@ export async function buildPlan(request: PlanRequest): Promise<Plan> {
     const journey = journeysFrom(from, Math.round(at))[to];
     if (!journey) {
       tracks.push([[all[from].lon, all[from].lat], [all[to].lon, all[to].lat]]);
-      return { km: +matrix.km[from][to].toFixed(1), minutes, zones: [], ride: "Auto-rickshaw, no bus or metro at this time", traffic: trafficLevel(estimatedRatio(from, to, at)) };
+      return { km: +matrix.km[from][to].toFixed(1), minutes, zones: [], ride: "Auto-rickshaw, no bus or metro at this time", traffic: trafficLevel(congestion(penalty[from][to], at, weekend)) };
     }
     metroUsed ||= journey.legs.some((l) => l.mode === "metro");
     tracks.push(journey.legs.flatMap((l) => l.path));

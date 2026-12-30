@@ -3,7 +3,8 @@
  * not measurements. Live traffic (see tomtom.ts) overrides them when configured.
  */
 import { km } from "./geo";
-import type { LatLon, TrafficLevel } from "./types";
+import { MODE } from "./modes";
+import type { LatLon, RoadMode, TrafficLevel } from "./types";
 
 // One value per hour, 00:00 to 23:00. Values between hours are interpolated.
 const WEEKDAY = [1.05, 1.0, 1.0, 1.0, 1.0, 1.05, 1.15, 1.35, 1.65, 1.95, 1.85, 1.6, 1.5, 1.55, 1.5, 1.5, 1.65, 1.95, 2.15, 2.05, 1.75, 1.45, 1.25, 1.1];
@@ -49,3 +50,27 @@ export function zonesOnLeg(a: LatLon, b: LatLon): Zone[] {
 /** Zone penalties only bite when the city is already busy. */
 export const zoneMultiplier = (extra: number, minute: number, weekend: boolean) =>
   1 + extra * Math.min(1, Math.max(0, trafficFactor(minute, weekend) - 1.2) / 0.6);
+
+/** How much slower than free flow the road is at this minute. */
+export const congestion = (extra: number, minute: number, weekend: boolean) =>
+  trafficFactor(minute, weekend) * zoneMultiplier(extra, minute, weekend);
+
+// Traffic is held steady for this long, then read again.
+const STEP = 5;
+
+/**
+ * Estimated driving minutes for a leg that takes `free` minutes on an empty road, leaving at `minute`.
+ * Traffic changes while driving, so leaving later can never get you there earlier.
+ */
+export function driveMinutes(free: number, extra: number, minute: number, weekend: boolean, mode: RoadMode) {
+  let left = free * MODE[mode].speed;
+  let time = minute;
+  while (left > 1e-9) {
+    const end = (Math.floor(time / STEP + 1e-9) + 1) * STEP;
+    const slow = 1 + (congestion(extra, end - STEP / 2, weekend) - 1) * MODE[mode].traffic;
+    const covered = (end - time) / slow;
+    time = covered >= left ? time + left * slow : end;
+    left -= covered;
+  }
+  return time - minute;
+}

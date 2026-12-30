@@ -47,6 +47,7 @@ Without a key, times are estimates and the app labels them that way.
 ```bash
 npm run check   # types, lint, unit tests, build
 npm run e2e     # browser tests in Chrome, phone and desktop
+npm run bench   # compare the optimiser with simpler methods (needs the local router)
 ```
 
 ## Data and credits

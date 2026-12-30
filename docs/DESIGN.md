@@ -19,13 +19,37 @@ A day planner for Pune and PCMC, for locals and visitors. A college project that
 | Interface | `src/components/` | Plan, Explore and Saved screens |
 
 ## How the order is chosen
-Dynamic programming over (stops visited, last stop), keeping the earliest finish for each. It ranks plans by
-must-see stops, then meals, then optional stops, then places higher up the list, then finish time. With
-"Visit in this order" on, a place can never follow one listed below it; meals still go anywhere. Travel time depends on when each leg starts.
-It is exact when leaving later never means arriving earlier; `tests/optimizer.test.ts` checks it against brute
-force on 200 random days.
+There is no trained model: the order is calculated, so the same input gives the same answer. The rules, strongest
+first:
 
-With live traffic on, the three best orders are re-timed with live leg times and the quickest is kept.
+1. Never visit a place while it is shut, or finish after the end time.
+2. Fit in as many "must see" places as possible.
+3. Then as many of the chosen meals, each inside its meal hours.
+4. Then as many optional places.
+5. Between equally full days, keep the places higher up the list.
+6. Between those, pick the day that ends earliest.
+
+Distance alone decides nothing. Each leg is timed from the minute you would really leave, so a later rush hour
+counts when choosing what goes first. Road traffic is read again every 5 minutes of a drive. Rain does not change
+the order; it only raises a warning.
+
+Dynamic programming over (stops visited, last stop) keeps the earliest finish for each. With "Visit in this order"
+on, a place can never follow one listed below it; meals still go anywhere. It is exact when leaving later never
+means arriving earlier, which `tests/decisions.test.ts` checks for road legs. With live traffic on, the three best
+estimated orders are re-timed with live leg times and the quickest is kept.
+
+### Measured
+`npm run bench`, 500 random days of 6 sights each on real roads, by car, against the app's own traffic estimate:
+
+| Method | Places visited (of 6) | Days with all 6 |
+| --- | --- | --- |
+| Nearest place next | 4.40 | 16.8% |
+| Shortest total distance | 4.38 | 17.8% |
+| Best order ignoring traffic | 4.75 | 32.2% |
+| This optimiser | 5.13 | 50.6% |
+
+It matched the best of all 720 orders on 500 of 500 days. These figures say the search is correct for the traffic
+estimate, not that the estimate matches the real roads.
 
 ## Decisions
 | Decision | Why |
@@ -41,6 +65,7 @@ With live traffic on, the three best orders are re-timed with live leg times and
 - Busiest hours are typical times by kind of place, not measured crowds.
 - Traffic colour is for a whole leg, not street by street, so one bottleneck can colour a long leg.
 - Estimated traffic uses hand-set multipliers, not measurements.
+- Bus and metro are searched in 20-minute slots, so with transit the chosen order can miss the best one by a little.
 - Live traffic is tested only with a stubbed response until a real TomTom key is added.
 - OpenStreetMap lists fewer businesses than Google Maps, and has no reviews, photos or Street View. Only 27 sights have a photo.
 - Search matches the start of words and does not correct typing mistakes.

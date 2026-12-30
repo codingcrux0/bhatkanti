@@ -12,11 +12,6 @@ describe("traffic", () => {
   it("treats weekend mornings as lighter than weekday mornings", () => {
     expect(trafficFactor(9 * 60, true)).toBeLessThan(trafficFactor(9 * 60, false));
   });
-  it("never lets a later departure arrive earlier for legs up to two hours", () => {
-    for (const weekend of [true, false])
-      for (let t = 0; t < 1440; t++)
-        expect(t + 1 + 120 * trafficFactor(t + 1, weekend)).toBeGreaterThanOrEqual(t + 120 * trafficFactor(t, weekend));
-  });
   it("turns a congestion ratio into a level", () => {
     expect([1, 1.34, 1.35, 1.74, 1.75].map(trafficLevel)).toEqual(["clear", "clear", "slow", "slow", "heavy"]);
   });
