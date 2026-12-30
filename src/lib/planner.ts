@@ -133,7 +133,7 @@ export async function buildPlan(request: PlanRequest): Promise<Plan> {
     return matrix.minutes[from][to] * MODE[road].speed * slow + (to === 0 ? 0 : MODE[road].parking);
   };
 
-  const problem: Problem = { departAt, deadline, nodes, groups, travel, returnToStart: request.returnToStart };
+  const problem: Problem = { departAt, deadline, nodes, groups, travel, returnToStart: request.returnToStart, keepOrder: request.keepOrder };
   const candidates = optimise(problem, 3);
   let best = candidates[0];
   let trafficSource: Plan["trafficSource"] = "estimated";

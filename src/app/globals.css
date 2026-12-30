@@ -82,7 +82,11 @@ button:active:not(:disabled) { transform: scale(.98); }
 
 .chosen { display: flex; flex-direction: column; gap: 6px; }
 .chosen:empty { display: none; }
-.chosen li { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; background: var(--soft); border-radius: 10px; animation: rise .25s both; }
+.chosen li { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; background: var(--soft); border-radius: 10px; }
+.grip { display: grid; place-items: center; width: 24px; height: 32px; margin-left: -6px; color: var(--muted); cursor: grab; touch-action: none; }
+.grip:active { cursor: grabbing; }
+.labelled { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+.labelled button { min-height: 0; padding: 0; color: var(--accent); font-size: .78rem; font-weight: 600; line-height: inherit; }
 .chosen span { flex: 1; min-width: 0; display: flex; flex-direction: column; font-weight: 400; }
 .toggle { min-height: 32px; padding: 0 10px; border-radius: 999px; background: #fff; font-size: .78rem; font-weight: 600; white-space: nowrap; }
 .toggle[aria-pressed="true"] { color: var(--accent); }
@@ -165,11 +169,14 @@ em.closed { color: #a4161a; }
 .rail { position: absolute; left: 12px; top: 12px; z-index: 2; background: #fff; box-shadow: 0 4px 12px rgb(0 0 0 / .15); }
 .rail[aria-pressed="false"] { color: var(--muted); }
 
-.card { position: fixed; z-index: 50; width: 240px; display: grid; gap: 4px; padding: 12px 14px; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 8px 24px rgb(23 20 15 / .14); pointer-events: none; font-size: .82rem; }
+.card { position: fixed; z-index: 50; width: 240px; display: grid; gap: 1px; padding: 9px 11px; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 8px 24px rgb(23 20 15 / .14); pointer-events: none; font-size: .76rem; line-height: 1.4; }
 .card p { margin: 0; }
+.card figure { margin: -9px -11px 5px; position: relative; }
+.card img { display: block; width: 100%; height: 92px; object-fit: cover; border-radius: var(--radius) var(--radius) 0 0; background: var(--soft); }
+.card figcaption { position: absolute; right: 0; bottom: 0; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 1px 6px; background: rgb(255 255 255 / .85); color: var(--muted); font-size: .65rem; }
 .card small { display: block; color: var(--muted); }
-.card .closing small, .card .rating small { display: inline; font-weight: 400; }
+.card p small, .card .rating small { display: inline; font-weight: 400; }
 .card strong + small::first-letter { text-transform: uppercase; }
 .card .closing { font-weight: 600; }
-.card .rating span { color: var(--accent); margin-right: 6px; letter-spacing: 1px; }
+.card .rating span { color: var(--accent); margin-right: 5px; }
 .card .rating i { font-style: normal; color: var(--line); }

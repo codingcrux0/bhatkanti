@@ -45,6 +45,8 @@ export type PlanRequest = {
   meals: Meal[];
   veg: boolean;
   returnToStart: boolean;
+  /** Visit in the order listed, not the quickest order. */
+  keepOrder?: boolean;
 };
 
 /** `ride` is how to go by bus and metro, when that is the way of travelling. */

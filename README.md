@@ -11,7 +11,10 @@ traffic, food breaks and a map.
 - Starts from your live location, or from a place you choose
 - Travels by car, two-wheeler, auto, or metro and PMPML bus, with walking to and from the stops
 - Draws the metro lines and stations on the map
-- Rest the pointer on a place for its closing time and, for the main sights, a popularity rating (our estimate)
+- Rest the pointer on a place for its closing time. Main sights also show the usual busiest hours and a popularity
+  rating (both our estimates), and 27 of them a photo
+- Drag the chosen places into your order of preference, or visit them in exactly that order
+- Leave now with one tap
 - Orders up to 10 places, looking ahead at closing times and rush hour
 - Adds breakfast, lunch, snack or dinner stops near your route, vegetarian if you like
 - Finds colleges by short names such as VIT, and lets you drag the side panel wider
@@ -50,10 +53,12 @@ npm run e2e     # browser tests in Chrome, phone and desktop
 - Metro lines and stations: OpenStreetMap
 - PMPML bus stops, routes and timetables: [croyla/pmpml-gtfs](https://github.com/croyla/pmpml-gtfs) (MIT-0), a
   community feed that is not published by PMPML
+- Photos: [Wikimedia Commons](https://commons.wikimedia.org), cropped to fit. Each photo's author, licence and source
+  page are listed in [data/photos.json](data/photos.json) and the first two are shown on the photo
 - Map tiles: [OpenFreeMap](https://openfreemap.org)
 - Weather: [Open-Meteo](https://open-meteo.com) (free for non-commercial use)
 - Opening hours are typical values and are **not verified**
 - Bus and metro times are timetables, not live positions. Metro hours and frequency are approximate.
   The Pink Line is not included yet
 
-Refresh the data with `npm run data`. How it works is in [docs/DESIGN.md](docs/DESIGN.md).
+Refresh the data with `npm run data`, and the photos with `node scripts/build-photos.mjs` (macOS). How it works is in [docs/DESIGN.md](docs/DESIGN.md).

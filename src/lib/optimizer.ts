@@ -20,6 +20,8 @@ export type Problem = {
   /** Index 0 is the starting point, index i + 1 is nodes[i]. */
   travel: (from: number, to: number, departAt: number) => number;
   returnToStart?: boolean;
+  /** Places are visited in the order of their groups. Meals fit in anywhere. */
+  keepOrder?: boolean;
 };
 
 export type Solution = {
@@ -36,11 +38,15 @@ export function optimise(p: Problem, keep = 1): Solution[] {
   const finish = new Float64Array(size).fill(Infinity);
   const parent = new Int32Array(size).fill(-1);
 
+  const places = p.groups.reduce((bits, group, i) => (group.kind === "meal" ? bits : bits | (1 << i)), 0);
+
   const relax = (mask: number, from: number, time: number, prev: number) => {
     for (let i = 0; i < n; i++) {
       const node = p.nodes[i];
       const bit = 1 << node.group;
       if (mask & bit) continue;
+      // A place higher up the list cannot follow one lower down.
+      if (p.keepOrder && places & bit && (mask & places) > bit) continue;
       const arrive = time + p.travel(from, i + 1, time);
       const window = p.groups[node.group].startWindow;
       const earliest = window ? Math.max(arrive, window[0]) : arrive;
@@ -69,13 +75,16 @@ export function optimise(p: Problem, keep = 1): Solution[] {
     let must = 0;
     let meals = 0;
     let optional = 0;
+    // Between equally full days, the one with places higher up the list wins.
+    let rank = 0;
     p.groups.forEach((group, i) => {
       const visited = (mask & (1 << i)) !== 0;
+      if (group.kind !== "meal" && visited) rank += g - i;
       if (group.kind === "must" && visited) must++;
       if (group.kind === "optional" && visited) optional++;
       if (group.kind === "meal" && (visited || end <= group.startWindow![0])) meals++;
     });
-    return must * 1e6 + meals * 1e4 + optional * 1e2;
+    return must * 1e6 + meals * 1e4 + optional * 1e3 + rank;
   };
 
   const finals: { state: number; score: number; end: number }[] = [

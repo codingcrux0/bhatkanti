@@ -1,9 +1,10 @@
 "use client";
-import { LocateFixed, X } from "lucide-react";
+import { GripVertical, LocateFixed, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { inBounds } from "@/lib/geo";
 import { placeById, PLACES } from "@/lib/places";
 import { MY_LOCATION } from "@/lib/share";
+import { nowInPune, toClock, toMinutes } from "@/lib/time";
 import type { Meal, PlanRequest, Suggestion } from "@/lib/types";
 import { cardData } from "./HoverCard";
 import { PlaceBox } from "./PlaceBox";
@@ -77,6 +78,40 @@ export function PlanForm({ value, busy, error, onSubmit }: {
     setNote("");
   };
 
+  // Moves one chosen place to another position in the list.
+  const move = (id: string, to: number) => setForm((f) => {
+    const from = f.stops.findIndex((s) => s.id === id);
+    if (from < 0 || to < 0 || to >= f.stops.length || from === to) return f;
+    const stops = [...f.stops];
+    stops.splice(to, 0, ...stops.splice(from, 1));
+    return { ...f, stops };
+  });
+
+  // Listens on the window, because reordering moves the row that was grabbed.
+  function drag(e: React.PointerEvent<HTMLElement>, id: string) {
+    e.preventDefault();
+    const list = e.currentTarget.closest("ul")!;
+    const over = (event: PointerEvent) => {
+      const to = [...list.children].findIndex((row) => event.clientY < row.getBoundingClientRect().bottom);
+      move(id, to < 0 ? list.children.length - 1 : to);
+    };
+    const stop = () => {
+      removeEventListener("pointermove", over);
+      removeEventListener("pointerup", stop);
+      removeEventListener("pointercancel", stop);
+    };
+    addEventListener("pointermove", over);
+    addEventListener("pointerup", stop);
+    addEventListener("pointercancel", stop);
+  }
+
+  // Leaving now also means today, and an end time that is still ahead.
+  const leaveNow = () => {
+    const { date, time } = nowInPune();
+    const later = toClock(Math.min(toMinutes(time) + 240, 23 * 60 + 59));
+    set({ date, startTime: time, endTime: form.endTime > time ? form.endTime : later });
+  };
+
   return (
     <form className="form" onSubmit={(e) => { e.preventDefault(); onSubmit(form); }}>
       <h1>Plan your day in Pune</h1>
@@ -104,10 +139,21 @@ export function PlanForm({ value, busy, error, onSubmit }: {
       <fieldset className="field">
         <legend>Places to visit</legend>
         <ul className="chosen">
-          {form.stops.map((stop) => {
+          {form.stops.map((stop, index) => {
             const place = placeById.get(stop.id) ?? stop.spot!;
             return (
               <li key={stop.id}>
+                {form.stops.length > 1 && (
+                  <button type="button" className="grip" aria-label={`Move ${place.name}`} title="Drag, or use the arrow keys"
+                    onPointerDown={(e) => drag(e, stop.id)}
+                    onKeyDown={(e) => {
+                      if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+                      e.preventDefault();
+                      move(stop.id, index + (e.key === "ArrowUp" ? -1 : 1));
+                    }}>
+                    <GripVertical size={16} aria-hidden />
+                  </button>
+                )}
                 <span data-card={cardData({ id: stop.id, name: place.name, area: place.area })}><strong>{place.name}</strong><small>{place.area}</small></span>
                 <button type="button" className="toggle" aria-pressed={stop.must}
                   onClick={() => set({ stops: form.stops.map((s) => (s.id === stop.id ? { ...s, must: !s.must } : s)) })}>
@@ -121,6 +167,12 @@ export function PlanForm({ value, busy, error, onSubmit }: {
             );
           })}
         </ul>
+        {form.stops.length > 1 && (
+          <label className="check">
+            <input type="checkbox" checked={!!form.keepOrder} onChange={(e) => set({ keepOrder: e.target.checked })} />
+            Visit in this order
+          </label>
+        )}
         <PlaceBox label="Search places" placeholder="Search colleges, landmarks, shops" near={form.start}
           idle={popular.slice(0, 6).map(toSuggestion)} shortcuts={SHORTCUTS} onPick={(p) => add(p.id, p)} />
       </fieldset>
@@ -129,9 +181,13 @@ export function PlanForm({ value, busy, error, onSubmit }: {
         <label className="field">Date
           <input type="date" required value={form.date} onChange={(e) => set({ date: e.target.value })} />
         </label>
-        <label className="field">Leave at
-          <input type="time" required value={form.startTime} onChange={(e) => set({ startTime: e.target.value })} />
-        </label>
+        <div className="field">
+          <span className="labelled">
+            <label htmlFor="leave-at">Leave at</label>
+            <button type="button" onClick={leaveNow}>Now</button>
+          </span>
+          <input id="leave-at" type="time" required value={form.startTime} onChange={(e) => set({ startTime: e.target.value })} />
+        </div>
         <label className="field">Finish by
           <input type="time" required value={form.endTime} onChange={(e) => set({ endTime: e.target.value })} />
         </label>

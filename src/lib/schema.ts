@@ -32,5 +32,6 @@ export const planSchema = z
     meals: z.array(z.enum(["breakfast", "lunch", "snack", "dinner"])).max(4),
     veg: z.boolean(),
     returnToStart: z.boolean(),
+    keepOrder: z.boolean().optional(),
   })
   .refine((r) => toMinutes(r.endTime) > toMinutes(r.startTime), "The end time must be after the start time.");

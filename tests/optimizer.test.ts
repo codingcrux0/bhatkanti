@@ -76,6 +76,21 @@ describe("optimise", () => {
     expect(plans[0].order).toEqual([]);
   });
 
+  it("follows the list when asked to, and drops the lowest place first", () => {
+    const stop = (group: number) => ({ group, windows: [[0, 1440]] as [number, number][], duration: 60 });
+    const problem = {
+      departAt: 600,
+      deadline: 1000,
+      nodes: [stop(0), stop(1)],
+      groups: [{ kind: "must" as const }, { kind: "must" as const }],
+      // The second place is much quicker to reach first.
+      travel: (from: number, to: number) => (from === 0 && to === 1 ? 90 : 10),
+    };
+    expect(optimise(problem)[0].order).toEqual([1, 0]);
+    expect(optimise({ ...problem, keepOrder: true })[0].order).toEqual([0, 1]);
+    expect(optimise({ ...problem, deadline: 700, travel: () => 10 })[0].order).toEqual([0]);
+  });
+
   it("matches brute force on random time-dependent days", () => {
     let seed = 7;
     const rand = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
@@ -92,9 +107,13 @@ describe("optimise", () => {
       const got = optimise({ departAt: 540, deadline, nodes, groups: nodes.map(() => ({ kind: "must" as const })), travel })[0];
 
       let bestCount = 0;
+      let bestRank = 0;
       let bestEnd = 540;
       const walk = (used: Set<number>, at: number, t: number) => {
-        if (used.size > bestCount || (used.size === bestCount && t < bestEnd)) [bestCount, bestEnd] = [used.size, t];
+        // Most places, then the ones higher up the list, then the earliest finish.
+        const rank = [...used].reduce((sum, i) => sum + n - i, 0);
+        const better = used.size - bestCount || rank - bestRank || bestEnd - t;
+        if (better > 0) [bestCount, bestRank, bestEnd] = [used.size, rank, t];
         nodes.forEach((node, i) => {
           if (used.has(i)) return;
           const arrive = t + travel(at, i + 1, t);

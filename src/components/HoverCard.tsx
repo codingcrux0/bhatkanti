@@ -1,8 +1,10 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { closingLine } from "@/lib/hours";
+import photos from "@data/photos.json";
+import { busiest } from "@/lib/busy";
+import { closingLine, parseHours } from "@/lib/hours";
 import { placeById } from "@/lib/places";
-import { nowInPune, toMinutes, weekday } from "@/lib/time";
+import { nowInPune, toClock, toMinutes, weekday } from "@/lib/time";
 
 const DELAY = 700;
 
@@ -10,6 +12,8 @@ type Details = { id: string; name: string; area?: string; hours?: string | null 
 
 /** Put the result in `data-card` to give any element a details box. */
 export const cardData = ({ id, name, area, hours }: Details) => JSON.stringify({ id, name, area, hours });
+
+const PHOTOS: Record<string, { by: string; licence: string }> = photos;
 
 /** One small box for the whole screen, shown after resting on a place. */
 export function HoverCard() {
@@ -73,22 +77,38 @@ export function HoverCard() {
   }, [shown]);
 
   if (!shown) return null;
-  const curated = placeById.get(shown.place.id);
+  const { id, name, area } = shown.place;
+  const curated = placeById.get(id);
+  const photo = PHOTOS[id];
   const now = nowInPune();
+  const day = weekday(now.date);
   const hours = curated?.hours ?? shown.place.hours ?? null;
+  const today = hours ? parseHours(hours)?.[day] : null;
+  const allDay = hours?.trim() === "24/7";
+  const crowded = curated && busiest(curated.category, hours, day);
   return (
     <div ref={box} className="card" role="tooltip">
-      <strong>{shown.place.name}</strong>
-      <small>{[curated?.category, curated?.area ?? shown.place.area].filter(Boolean).join(" · ")}</small>
-      {curated && <p>{curated.note}</p>}
-      <p className="closing">
-        {closingLine(hours, weekday(now.date), toMinutes(now.time))}
-        {hours && curated && !curated.hoursVerified && <small> (usual hours)</small>}
-      </p>
+      {photo && (
+        <figure>
+          {/* eslint-disable-next-line @next/next/no-img-element -- already sized, and only loaded when shown */}
+          <img src={`/photos/${id}.jpg`} alt="" width={240} height={92} />
+          <figcaption>{photo.by} · {photo.licence}</figcaption>
+        </figure>
+      )}
+      <strong>{name}</strong>
+      <small>{[curated?.category, curated?.area ?? area].filter(Boolean).join(" · ")}</small>
+      <p className="closing">{closingLine(hours, day, toMinutes(now.time))}</p>
+      {today && today.length > 0 && !allDay && (
+        <p>
+          Today {today.map(([o, c]) => `${toClock(o)}–${toClock(c)}`).join(", ")}
+          {curated && !curated.hoursVerified && <small> (usual hours)</small>}
+        </p>
+      )}
+      {crowded && <p>Busiest {crowded}<small> (estimate)</small></p>}
       {curated ? (
         <p className="rating">
-          <span aria-hidden>{"★".repeat(curated.popularity)}<i>{"★".repeat(5 - curated.popularity)}</i></span>
-          <small>Popularity {curated.popularity} of 5, our estimate</small>
+          <span role="img" aria-label={`${curated.popularity} of 5`}>{"★".repeat(curated.popularity)}<i>{"★".repeat(5 - curated.popularity)}</i></span>
+          <small>Popularity (estimate)</small>
         </p>
       ) : <small>Not rated</small>}
     </div>

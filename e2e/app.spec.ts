@@ -205,8 +205,13 @@ test("resting on a place shows its hours and rating", async ({ page }) => {
   await page.locator(".timeline div[data-card]", { hasText: "Shaniwar Wada" }).hover();
   await page.waitForTimeout(300);
   await expect(card).toHaveCount(0);
-  await expect(card).toContainText(/Popularity 5 of 5/);
+  await expect(card).toContainText("Popularity (estimate)");
+  await expect(card.getByRole("img", { name: "5 of 5" })).toBeVisible();
   await expect(card).toContainText(/Open now|Closed/);
+  await expect(card).toContainText(/Busiest \d\d:\d\d–\d\d:\d\d \(estimate\)/);
+  await expect.poll(() => card.locator("img").evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(480);
+  await expect(card.locator("figcaption")).toContainText("CC BY");
+  await expect(card).toBeInViewport({ ratio: 1 });
   await noSideScroll(page);
   await page.mouse.move(0, 0);
   await expect(card).toHaveCount(0);
@@ -231,5 +236,49 @@ test("the details box also opens on the explore page", async ({ page }) => {
   await page.goto("/explore");
   await page.locator(".cards li").first().hover();
   await expect(page.getByRole("tooltip")).toBeVisible();
+  await noSideScroll(page);
+});
+
+test("places can be reordered and visited in that order", async ({ page }) => {
+  await page.goto("/");
+  await chooseStart(page);
+  const box = page.getByRole("combobox", { name: "Search places" });
+  for (const name of ["Shaniwar Wada", "Aga Khan Palace"]) {
+    await box.fill(name);
+    await page.getByRole("option", { name: new RegExp(`^${name}`) }).first().click();
+  }
+  const rows = page.locator(".chosen li");
+  await page.getByRole("button", { name: "Move Aga Khan Palace", exact: true }).press("ArrowUp");
+  await expect(rows.first()).toContainText("Aga Khan Palace");
+
+  // Drag the top row below the second one.
+  const grip = (await page.getByRole("button", { name: "Move Aga Khan Palace", exact: true }).boundingBox())!;
+  const second = (await rows.nth(1).boundingBox())!;
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(grip.x + grip.width / 2, second.y + second.height - 4, { steps: 8 });
+  await page.mouse.up();
+  await expect(rows.first()).toContainText("Shaniwar Wada");
+  await noSideScroll(page);
+
+  await page.getByRole("button", { name: "Move Aga Khan Palace", exact: true }).press("ArrowUp");
+  await page.getByLabel("Visit in this order").check();
+  await page.getByLabel("Date").fill("2027-01-09");
+  await page.getByLabel("Leave at").fill("10:00");
+  const sent = page.waitForRequest("**/api/plan");
+  await page.getByRole("button", { name: "Plan my day" }).click();
+  expect((await sent).postDataJSON().keepOrder).toBe(true);
+  await expect(page.getByRole("heading", { name: /Your day ends at/ })).toBeVisible();
+  const day = await page.locator(".timeline").innerText();
+  expect(day.indexOf("Aga Khan Palace")).toBeLessThan(day.indexOf("Shaniwar Wada"));
+});
+
+test("leaving now fills in today and the current time", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-30T14:20:00+05:30"));
+  await page.goto("/");
+  await page.getByLabel("Date").fill("2027-01-09");
+  await page.getByRole("button", { name: "Now" }).click();
+  await expect(page.getByLabel("Date")).toHaveValue("2026-12-30");
+  await expect(page.getByLabel("Leave at")).toHaveValue("14:20");
   await noSideScroll(page);
 });
