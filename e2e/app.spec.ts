@@ -192,9 +192,12 @@ test("plans and guides a day by metro and bus", async ({ page }) => {
   await noSideScroll(page);
 });
 
-test("the metro lines can be hidden on the map", async ({ page }) => {
+test("the metro lines can be shown and hidden on the map", async ({ page }) => {
   await page.goto("/");
   const toggle = page.getByRole("button", { name: "Metro lines" });
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-pressed", "false");
 });

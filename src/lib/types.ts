@@ -50,7 +50,9 @@ export type PlanRequest = {
 };
 
 /** `ride` is how to go by bus and metro, when that is the way of travelling. */
-export type Leg = { km: number; minutes: number; zones: string[]; ride?: string };
+export type TrafficLevel = "clear" | "slow" | "heavy";
+/** `traffic` is set for legs driven on the road, not for metro or bus. */
+export type Leg = { km: number; minutes: number; zones: string[]; ride?: string; traffic?: TrafficLevel };
 
 export type Visit = LatLon & {
   id: string;
@@ -80,6 +82,8 @@ export type Plan = {
   trafficSource: "live" | "estimated";
   routingSource: "roads" | "straight-line";
   geometry: [number, number][];
+  /** The line for each leg: one per visit, then the return leg if there is one. */
+  legLines: [number, number][][];
   /** Parts of the geometry done on foot. */
   walks?: [number, number][][];
 };

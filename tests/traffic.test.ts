@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { trafficFactor, zonesOnLeg } from "@/lib/traffic";
+import { trafficFactor, trafficLevel, zonesOnLeg } from "@/lib/traffic";
 
 const hinjewadi = { lat: 18.5913, lon: 73.7389 };
 const wakad = { lat: 18.5987, lon: 73.7688 };
@@ -16,6 +16,9 @@ describe("traffic", () => {
     for (const weekend of [true, false])
       for (let t = 0; t < 1440; t++)
         expect(t + 1 + 120 * trafficFactor(t + 1, weekend)).toBeGreaterThanOrEqual(t + 120 * trafficFactor(t, weekend));
+  });
+  it("turns a congestion ratio into a level", () => {
+    expect([1, 1.34, 1.35, 1.74, 1.75].map(trafficLevel)).toEqual(["clear", "clear", "slow", "slow", "heavy"]);
   });
   it("flags known bottlenecks near a leg", () => {
     expect(zonesOnLeg(hinjewadi, wakad).map((z) => z.name)).toContain("Hinjewadi IT Park");

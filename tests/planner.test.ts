@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { MODE } from "@/lib/modes";
 import { buildPlan } from "@/lib/planner";
+import { straightLineMatrix } from "@/lib/routing";
 import { planSchema } from "@/lib/schema";
 import { toMinutes } from "@/lib/time";
+import { trafficLevel } from "@/lib/traffic";
 import type { PlanRequest } from "@/lib/types";
 
 const request: PlanRequest = {
@@ -47,6 +50,21 @@ describe("buildPlan", () => {
     expect(toMinutes(lunch.begin)).toBeLessThanOrEqual(870);
   });
 
+  it("gives one line and a traffic level for every leg", async () => {
+    const plan = await buildPlan(request);
+    const legs = [...plan.visits.map((v) => v.leg), plan.returnLeg!];
+    expect(plan.legLines).toHaveLength(legs.length);
+    expect(plan.legLines.flat()).toEqual(plan.geometry);
+    for (const leg of legs) expect(["clear", "slow", "heavy"]).toContain(leg.traffic);
+  });
+
+  it("levels only the transit legs taken by auto-rickshaw", async () => {
+    const plan = await buildPlan({ ...request, mode: "transit" });
+    const legs = [...plan.visits.map((v) => v.leg), plan.returnLeg!];
+    expect(plan.legLines).toHaveLength(legs.length);
+    for (const leg of legs) expect(leg.traffic !== undefined).toBe(leg.ride!.startsWith("Auto-rickshaw"));
+  });
+
   it("explains what it had to leave out", async () => {
     const monday = await buildPlan({ ...request, date: "2026-12-28", stops: [{ id: "science-park", must: true }] });
     expect(monday.dropped).toEqual([{ id: "science-park", name: "PCMC Science Park", reason: "Closed on this day." }]);
@@ -64,6 +82,10 @@ describe("buildPlan", () => {
     expect(plan.trafficSource).toBe("live");
     // Ten minutes of driving plus car parking.
     expect(plan.visits[0].leg.minutes).toBe(18);
+    // Ten live minutes over the free-flow estimate, parking left out.
+    const [from, to] = [request.start, plan.visits[0]];
+    const free = straightLineMatrix([from, to]).minutes[0][1] * MODE.car.speed;
+    expect(plan.visits[0].leg.traffic).toBe(trafficLevel(10 / free));
   });
 });
 

@@ -3,7 +3,7 @@
  * not measurements. Live traffic (see tomtom.ts) overrides them when configured.
  */
 import { km } from "./geo";
-import type { LatLon } from "./types";
+import type { LatLon, TrafficLevel } from "./types";
 
 // One value per hour, 00:00 to 23:00. Values between hours are interpolated.
 const WEEKDAY = [1.05, 1.0, 1.0, 1.0, 1.0, 1.05, 1.15, 1.35, 1.65, 1.95, 1.85, 1.6, 1.5, 1.55, 1.5, 1.5, 1.65, 1.95, 2.15, 2.05, 1.75, 1.45, 1.25, 1.1];
@@ -30,6 +30,9 @@ export const ZONES: Zone[] = [
   { name: "Hadapsar", lat: 18.5005, lon: 73.9265, radiusKm: 1.5, extra: 0.2 },
   { name: "Nagar Road at Viman Nagar", lat: 18.5606, lon: 73.9159, radiusKm: 1.5, extra: 0.2 },
 ];
+
+/** How busy a leg is, from its travel time divided by its free-flow time. */
+export const trafficLevel = (ratio: number): TrafficLevel => (ratio < 1.35 ? "clear" : ratio < 1.75 ? "slow" : "heavy");
 
 /** Bottlenecks within reach of the straight line between two points. */
 export function zonesOnLeg(a: LatLon, b: LatLon): Zone[] {

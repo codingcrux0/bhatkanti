@@ -5,12 +5,15 @@ import { km } from "@/lib/geo";
 import { openStatus } from "@/lib/hours";
 import { read, write } from "@/lib/storage";
 import { nowInPune, toMinutes, weekday } from "@/lib/time";
-import type { Plan, PlanRequest, Stay } from "@/lib/types";
+import type { Leg, Plan, PlanRequest, Stay } from "@/lib/types";
 import { cardData } from "./HoverCard";
 import { Navigator, type Guide, type Target } from "./Navigator";
 import { locate } from "./PlanForm";
 
 const duration = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`);
+
+const TRAFFIC = { clear: "Clear roads", slow: "Slow traffic", heavy: "Heavy traffic" };
+const traffic = ({ traffic: level }: Leg) => level && <> · <i className={`dot ${level}`} aria-hidden />{TRAFFIC[level]}</>;
 
 function useNow() {
   const [now, setNow] = useState(() => nowInPune());
@@ -111,7 +114,7 @@ export function Itinerary({ plan, busy, error, onEdit, onReplan, onGuide }: {
             <li key={v.id} className={done.includes(v.id) ? "done" : v.kind} style={{ animationDelay: `${i * 45}ms` }}>
               <time>{v.begin}</time>
               <div data-card={cardData(v)}>
-                <p className="leg">{v.leg.minutes} min · {v.leg.km} km{v.waitMinutes > 4 && ` · ${v.waitMinutes} min wait`}</p>
+                <p className="leg">{v.leg.minutes} min · {v.leg.km} km{v.waitMinutes > 4 && ` · ${v.waitMinutes} min wait`}{traffic(v.leg)}</p>
                 {v.leg.ride && <p className="ride">{v.leg.ride}</p>}
                 <strong tabIndex={0}>{v.kind === "meal" ? `${v.meal![0].toUpperCase()}${v.meal!.slice(1)} at ${v.name}` : v.name}</strong>
                 <small>
@@ -133,7 +136,7 @@ export function Itinerary({ plan, busy, error, onEdit, onReplan, onGuide }: {
         {plan.returnLeg && (
           <li className="origin">
             <time>{plan.endTime}</time>
-            <div><p className="leg">{plan.returnLeg.minutes} min · {plan.returnLeg.km} km</p>{plan.returnLeg.ride && <p className="ride">{plan.returnLeg.ride}</p>}<strong>Back at {plan.request.start.label}</strong></div>
+            <div><p className="leg">{plan.returnLeg.minutes} min · {plan.returnLeg.km} km{traffic(plan.returnLeg)}</p>{plan.returnLeg.ride && <p className="ride">{plan.returnLeg.ride}</p>}<strong>Back at {plan.request.start.label}</strong></div>
           </li>
         )}
       </ol>

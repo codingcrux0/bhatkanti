@@ -10,7 +10,8 @@ traffic, food breaks and a map.
 - Finds the nearest restaurants, petrol pumps, ATMs, hospitals and more
 - Starts from your live location, or from a place you choose
 - Travels by car, two-wheeler, auto, or metro and PMPML bus, with walking to and from the stops
-- Draws the metro lines and stations on the map
+- Draws the metro lines and stations on the map (shown for metro and bus days, or with one button)
+- Colours each leg of the route by traffic: clear, slow or heavy. It is an estimate unless a live traffic key is set
 - Rest the pointer on a place for its closing time. Main sights also show the usual busiest hours and a popularity
   rating (both our estimates), and 27 of them a photo
 - Drag the chosen places into your order of preference, or visit them in exactly that order

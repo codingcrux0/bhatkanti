@@ -14,6 +14,7 @@ A day planner for Pune and PCMC, for locals and visitors. A college project that
 | Directions | `src/components/Navigator.tsx`, `src/lib/nav.ts`, `/api/route` | Follows the device position, speaks each turn, and asks the router again after two fixes off the line. Road or metro and bus; arrival times use the estimated traffic. Browsers share location only over HTTPS or on `localhost` |
 | Public transport | `src/lib/transit.ts`, `data/transit.json`, `scripts/build-transit.mjs` | Earliest-arrival search (RAPTOR) over bus and metro timetables, at most two changes. The optimiser searches in 20-minute slots; the day shown is re-timed to the exact minute. With nothing running, a leg is taken by auto |
 | Search | `src/lib/search.ts`, `scripts/build-index.mjs` | Every named place, searched on the server so the browser does not download it. The main colleges, hubs and hospitals are pinned with their short names in `data/pinned.json` |
+| Map | `src/components/MapView.tsx` | One line per leg (`legLines`), coloured by how much slower than free flow it is: under 1.35 times clear, under 1.75 slow, else heavy |
 | Details box | `src/components/HoverCard.tsx`, `src/lib/busy.ts`, `data/photos.json`, `scripts/build-photos.mjs` | Opens after 0.7 s on a place. Photos are picked by hand in `data/photo-files.json` and only freely licensed ones are kept |
 | Interface | `src/components/` | Plan, Explore and Saved screens |
 
@@ -38,6 +39,7 @@ With live traffic on, the three best orders are re-timed with live leg times and
 
 ## Known limits
 - Busiest hours are typical times by kind of place, not measured crowds.
+- Traffic colour is for a whole leg, not street by street, so one bottleneck can colour a long leg.
 - Estimated traffic uses hand-set multipliers, not measurements.
 - Live traffic is tested only with a stubbed response until a real TomTom key is added.
 - OpenStreetMap lists fewer businesses than Google Maps, and has no reviews, photos or Street View. Only 27 sights have a photo.

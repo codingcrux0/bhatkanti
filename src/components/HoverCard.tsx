@@ -26,8 +26,8 @@ export function HoverCard() {
     // Where the pointer rests, so the box opens next to it even over a wide row.
     let pointer: DOMRect | null = null;
     const move = (e: Event) => {
-      const { clientX, clientY } = e as PointerEvent;
-      pointer = new DOMRect(clientX - 12, clientY - 12, 24, 24);
+      const { clientX, clientY, pointerType } = e as PointerEvent;
+      pointer = pointerType === "mouse" ? new DOMRect(clientX - 12, clientY - 12, 24, 24) : null;
     };
     const hide = () => {
       clearTimeout(timer);
@@ -46,6 +46,14 @@ export function HoverCard() {
       over = el;
       timer = setTimeout(show, DELAY, el);
     };
+    // Scrolling moves places under a resting mouse without any new pointer event, so look again.
+    const scrolled = () => {
+      hide();
+      const el = pointer && document.elementFromPoint(pointer.x + 12, pointer.y + 12)?.closest<HTMLElement>("[data-card]");
+      if (!el) return;
+      over = el;
+      timer = setTimeout(show, DELAY, el);
+    };
     // Map pins have no other job when tapped, so a tap opens the box at once.
     const tap = (e: Event) => {
       const el = target(e);
@@ -57,7 +65,7 @@ export function HoverCard() {
     const key = (e: KeyboardEvent) => e.key === "Escape" && hide();
     const events: [string, (e: Event) => void][] = [
       ["pointerover", enter], ["pointermove", move], ["focusin", (e) => { pointer = null; enter(e); }], ["pointerdown", hide], ["click", tap],
-      ["scroll", hide], ["wheel", hide], ["keydown", key as (e: Event) => void],
+      ["scroll", scrolled], ["wheel", scrolled], ["keydown", key as (e: Event) => void],
     ];
     for (const [name, fn] of events) document.addEventListener(name, fn, true);
     return () => {

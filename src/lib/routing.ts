@@ -36,18 +36,22 @@ export async function getMatrix(points: LatLon[]): Promise<Matrix> {
   }
 }
 
-/** Road line through the points as [lon, lat], falling back to straight segments. */
-export async function getGeometry(points: LatLon[]): Promise<[number, number][]> {
+/** One road line per consecutive pair of points as [lon, lat], falling back to straight segments. */
+export async function getLegLines(points: LatLon[]): Promise<[number, number][][]> {
   if (points.length < 2) return [];
   try {
-    const res = await fetch(`${OSRM}/route/v1/driving/${coords(points)}?overview=full&geometries=geojson`, {
+    const res = await fetch(`${OSRM}/route/v1/driving/${coords(points)}?overview=false&geometries=geojson&steps=true`, {
       signal: AbortSignal.timeout(4000),
     });
     const data = await res.json();
     if (data.code !== "Ok") throw new Error(data.code);
-    return data.routes[0].geometry.coordinates;
+    type Step = { geometry: { coordinates: [number, number][] } };
+    // Each step starts on the point where the one before it ended.
+    return data.routes[0].legs.map((leg: { steps: Step[] }) =>
+      leg.steps.flatMap((s, i) => s.geometry.coordinates.slice(i ? 1 : 0)),
+    );
   } catch {
-    return points.map((p) => [p.lon, p.lat]);
+    return points.slice(1).map((to, i) => [[points[i].lon, points[i].lat], [to.lon, to.lat]]);
   }
 }
 
